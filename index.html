@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-<meta name="theme-color" content="#0a0a12"/>
+<meta name="theme-color" id="meta-theme-color" content="#0a0a12"/>
 <meta name="description" content="RiffDeck — the stage-ready setlist for working musicians. Charts, chords, metronome, and band sync in one place."/>
 
 <!-- PWA -->
@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="RiffDeck"/>
-<link rel="apple-touch-icon" href="icons/icon.svg"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
 <link rel="icon" type="image/svg+xml" href="icons/favicon.svg"/>
 
 <title>RiffDeck — Setlist for working musicians</title>
@@ -58,6 +58,7 @@
   /* Type */
   --font-ui:   'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --chart-scale: 1;
 
   /* Geometry */
   --r-xs: 4px;
@@ -83,29 +84,29 @@
 
 /* ── Light Theme Override ── */
 [data-theme="light"] {
-  --bg-0: #ffffff;
-  --bg-1: #f0f2f5;       /* Darker header */
-  --bg-2: #e8eaed;
-  --bg-3: #d1d5db;
-  --bg-4: #9ca3af;
-  --line: #d1d5db;
-  --line-2: #9ca3af;
+  --bg-0: #fafaf9;
+  --bg-1: #f4f3f6;       /* Warm paper header */
+  --bg-2: #eae8ee;
+  --bg-3: #d6d3dc;
+  --bg-4: #a19cab;
+  --line: #e2dfe7;
+  --line-2: #c8c3d0;
   --fg-0: #000000;        /* Pure black for max contrast */
   --fg-1: #111827;       /* Near black */
   --fg-2: #374151;       /* Dark gray */
   --fg-3: #4b5563;       /* Muted text — >=4.5:1 on --bg-2 */
   --fg-4: #5b6472;       /* Faint text — still readable on --bg-2 */
-  --acc: #1e40af;        /* Darker blue */
-  --acc-2: #1e3a8a;
+  --acc: #6d28d9;        /* Accessible deep violet */
+  --acc-2: #5b21b6;
   --acc-3: #000000;       /* Pure black chords */
-  --acc-bg: rgba(30,64,175,.1);
-  --acc-bd: rgba(30,64,175,.4);
+  --acc-bg: rgba(109,40,217,.09);
+  --acc-bd: rgba(109,40,217,.32);
   --ok: #047857;
   --warn: #92400e;       /* Darker amber — readable on --bg-2 */
   --err: #b91c1c;
-  --sh-1: 0 1px 2px rgba(0,0,0,.1);
-  --sh-2: 0 4px 16px rgba(0,0,0,.12);
-  --sh-3: 0 12px 40px rgba(0,0,0,.18);
+  --sh-1: 0 1px 2px rgba(0,0,0,.08);
+  --sh-2: 0 4px 16px rgba(0,0,0,.1);
+  --sh-3: 0 12px 40px rgba(0,0,0,.15);
 }
 
 [data-theme="light"] body::before {
@@ -144,16 +145,16 @@
 }
 
 [data-theme="light"] header {
-  background: #e5e7eb !important;
-  border-bottom-color: #d1d5db !important;
+  background: rgba(244,243,246,.92) !important;
+  border-bottom-color: var(--line) !important;
 }
 
 /* Mobile bottom bar - light theme */
 @media (max-width: 900px) {
   [data-theme="light"] .track-head {
-    background: rgba(229,231,235,.98) !important;
+    background: rgba(244,243,246,.96) !important;
     backdrop-filter: blur(20px);
-    border-top-color: #d1d5db !important;
+    border-top-color: var(--line) !important;
     box-shadow: 0 -4px 20px rgba(0,0,0,.08) !important;
   }
   [data-theme="light"] .track-title-display {
@@ -163,20 +164,20 @@
     color: #4b5563 !important;
   }
   [data-theme="light"] .track-pill {
-    background: #f3f4f6 !important;
+    background: #ffffff !important;
     color: #374151 !important;
-    border-color: #d1d5db !important;
+    border-color: var(--line) !important;
   }
   [data-theme="light"] .track-pill.accent {
-    background: #dbeafe !important;
-    color: #1e40af !important;
-    border-color: #93c5fd !important;
+    background: rgba(109,40,217,.1) !important;
+    color: #5b21b6 !important;
+    border-color: rgba(109,40,217,.35) !important;
   }
 }
 
 /* Light theme: pill values were hard-coded to white (dark-theme only) → invisible on light pills */
 [data-theme="light"] .track-pill .val { color: var(--fg-0); }
-[data-theme="light"] .track-pill.accent .val { color: #1e40af; text-shadow: none; }
+[data-theme="light"] .track-pill.accent .val { color: #5b21b6; text-shadow: none; }
 
 /* Light theme: drop zone is the only target affordance — needs a visible edge */
 [data-theme="light"] .drop-zone { border-color: #6b7280; }
@@ -419,18 +420,19 @@ header {
 
 /* Sync pill */
 .sync-pill {
-  display: flex; align-items: center; gap: 7px;
-  height: 28px;
-  padding: 0 10px;
+  display: flex; align-items: center; gap: 6px;
+  height: 26px;
+  padding: 0 9px;
   border-radius: 100px;
-  background: var(--bg-2);
-  border: 1px solid var(--line);
+  background: rgba(255,255,255,.03);
+  border: 1px solid transparent;
   font-family: var(--font-mono);
-  font-size: .65rem;
+  font-size: .62rem;
   letter-spacing: .04em;
   color: var(--fg-3);
   flex-shrink: 0;
 }
+[data-theme="light"] .sync-pill { background: rgba(0,0,0,.04); }
 .sync-dot {
   width: 6px; height: 6px; border-radius: 50%;
   background: var(--err);
@@ -661,7 +663,10 @@ header {
   font-family: var(--font-mono);
   font-size: .78rem;
   color: var(--fg-1);
+  transition: border-color .08s var(--ease), box-shadow .08s var(--ease);
 }
+.track-pill.beat-hit { border-color: var(--acc-bd); }
+.track-pill.beat-accent { border-color: var(--acc-3); box-shadow: 0 0 14px rgba(251,191,36,.35); }
 .track-pill .label {
   font-family: var(--font-ui);
   font-size: .62rem;
@@ -679,10 +684,11 @@ header {
 .controls {
   display: flex; align-items: center; gap: 8px;
   flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.controls::-webkit-scrollbar { display: none; }
+.controls-secondary { display: contents; }
+.controls-more-btn { display: none; }
+#btn-scroll-play { min-width: 64px; font-weight: 700; letter-spacing: .03em; }
+#btn-scroll-play.active { background: var(--acc-bg); color: var(--acc-3); }
 
 .ctrl {
   display: flex; align-items: center;
@@ -812,11 +818,26 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
    ────────────────────────────────────────── */
 .chart {
   font-family: var(--font-ui);
-  font-size: clamp(1rem, 1.45vw, 1.12rem);
+  font-size: calc(clamp(1rem, 1.45vw, 1.12rem) * var(--chart-scale, 1));
   color: var(--fg-1);
+  max-width: 72ch;
+  margin: 0 auto;
   padding-bottom: 22vh; /* breathing room past last line; auto-scroll stops here */
-  margin: 0;
 }
+
+/* Peripheral beat bar at top of chart panel */
+.beat-bar {
+  position: sticky;
+  top: -28px;
+  height: 2px;
+  margin: -28px -36px 26px;
+  background: transparent;
+  pointer-events: none;
+  z-index: 6;
+  transition: background .08s var(--ease), box-shadow .08s var(--ease);
+}
+.beat-bar.beat-hit { background: rgba(139,92,246,.45); }
+.beat-bar.beat-accent { background: var(--acc-3); box-shadow: 0 0 12px rgba(251,191,36,.6); }
 
 /* Each line is a row of syllable groups */
 .line {
@@ -878,6 +899,21 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
   padding: 5px 12px;
   border-radius: var(--r-sm);
   margin: 22px 0 10px;
+}
+.section[data-kind="chorus"] {
+  background: rgba(251,191,36,.12);
+  border-color: rgba(251,191,36,.38);
+  border-left: 3px solid var(--acc-3);
+}
+.section[data-kind="bridge"] {
+  border-left: 3px solid var(--acc);
+}
+[data-theme="light"] .section[data-kind="chorus"] {
+  border-bottom-color: var(--acc) !important;
+  color: var(--acc-2) !important;
+}
+[data-theme="light"] .section[data-kind="bridge"] {
+  border-bottom-color: #4b5563 !important;
 }
 .line + .section, .section + .section { margin-top: 14px; }
 
@@ -1271,15 +1307,30 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
   .track-meta-line { font-size: .58rem; }
   .ctrl-label { display: none; }
   .controls {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
-    padding-right: 16px;
+    flex-wrap: wrap;
+    gap: 6px;
   }
+  .controls-more-btn {
+    display: flex;
+    margin-left: auto;
+    padding: 0 10px;
+  }
+  .controls-secondary {
+    display: none;
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  .controls-secondary.open { display: flex; }
 
   .content { flex-direction: column; }
   .video-panel { width: 100% !important; flex-shrink: 0; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 12px; }
   .video-panel.hidden { display: none; }
   .tab-panel { padding: 18px 16px; }
+  .beat-bar { top: -18px; margin: -18px -16px 16px; }
 
   .modal-body { grid-template-columns: 1fr; padding: 16px; }
   .full { grid-column: 1 / -1; }
@@ -1692,23 +1743,36 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
         </button>
         <span class="beat-dot" id="beat-dot" aria-hidden="true"></span>
 
-        <!-- BPM nudge -->
-        <div class="ctrl" role="group" aria-label="Adjust BPM">
-          <button class="ctrl-btn" id="btn-bpm-down" aria-label="Decrease BPM" title="Slower BPM (hold to repeat) — [">−</button>
-          <button class="ctrl-btn" id="btn-bpm-up" aria-label="Increase BPM" title="Faster BPM (hold to repeat) — ]">+</button>
+        <!-- Mobile overflow toggle -->
+        <button class="tool-btn controls-more-btn" id="btn-more-ctrls" aria-expanded="false" aria-label="More stage controls" title="BPM, Zoom, Video & Edit">
+          <span>⋯</span>
+        </button>
+
+        <div class="controls-secondary" id="controls-secondary">
+          <!-- BPM nudge -->
+          <div class="ctrl" role="group" aria-label="Adjust BPM">
+            <button class="ctrl-btn" id="btn-bpm-down" aria-label="Decrease BPM" title="Slower BPM (hold to repeat) — [">−</button>
+            <button class="ctrl-btn" id="btn-bpm-up" aria-label="Increase BPM" title="Faster BPM (hold to repeat) — ]">+</button>
+          </div>
+
+          <!-- Chart Zoom -->
+          <div class="ctrl" role="group" aria-label="Chart font size">
+            <button class="ctrl-btn" id="btn-zoom-down" aria-label="Smaller chart text" title="Smaller text">A−</button>
+            <button class="ctrl-btn" id="btn-zoom-up" aria-label="Larger chart text" title="Larger text">A+</button>
+          </div>
+
+          <!-- Video -->
+          <button class="tool-btn" id="btn-video" aria-pressed="false" title="Toggle reference video (V)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2" ry="2"/></svg>
+            <span>Video</span>
+          </button>
+
+          <!-- Edit -->
+          <button class="tool-btn" id="btn-edit" title="Edit current track (E)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span>Edit</span>
+          </button>
         </div>
-
-        <!-- Video -->
-        <button class="tool-btn" id="btn-video" aria-pressed="false" title="Toggle reference video (V)">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2" ry="2"/></svg>
-          <span>Video</span>
-        </button>
-
-        <!-- Edit -->
-        <button class="tool-btn" id="btn-edit" title="Edit current track (E)">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-          <span>Edit</span>
-        </button>
       </div>
     </div>
 
@@ -1722,6 +1786,7 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
       </div>
 
       <div class="tab-panel" id="tab-panel">
+        <div class="beat-bar" id="beat-bar" aria-hidden="true"></div>
         <!-- Print-only header: hidden on screen, shown on paper -->
         <header class="print-header" id="print-header" aria-hidden="true">
           <h1 class="print-title" id="print-title"></h1>
@@ -1739,6 +1804,7 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
               Add first song
             </button>
+            <button class="btn-ghost" id="empty-sample">Load sample charts</button>
           </div>
         </div>
         <div class="chart" id="ui-tabs" hidden></div>
@@ -2003,20 +2069,26 @@ const dom = {
   btnAddSong: $('btn-add-song'),
   btnEditSetlist: $('btn-edit-setlist'),
   emptyAdd: $('empty-add'),
+  emptySample: $('empty-sample'),
   trackHead: $('track-head'),
   uiArtist: $('ui-artist'), uiTitle: $('ui-title'),
   uiKey: $('ui-key'), uiBpm: $('ui-bpm'),
+  pillBpm: $('pill-bpm'),
   uiTrans: $('ui-trans'),
   uiTabs: $('ui-tabs'), tabPanel: $('tab-panel'), emptyStage: $('empty-stage'),
   uiVideo: $('ui-video'), videoPanel: $('video-panel'),
   beatDot: $('beat-dot'),
+  beatBar: $('beat-bar'),
   scrollProgress: $('scroll-progress'),
   scrollProgressFill: $('scroll-progress-fill'),
   btnTransUp: $('btn-trans-up'), btnTransDown: $('btn-trans-down'),
   btnScrollUp: $('btn-scroll-up'), btnScrollDown: $('btn-scroll-down'),
   btnScrollPlay: $('btn-scroll-play'),
   btnMetro: $('btn-metro'),
+  btnMoreCtrls: $('btn-more-ctrls'),
+  controlsSecondary: $('controls-secondary'),
   btnBpmDown: $('btn-bpm-down'), btnBpmUp: $('btn-bpm-up'),
+  btnZoomDown: $('btn-zoom-down'), btnZoomUp: $('btn-zoom-up'),
   btnVideo: $('btn-video'), btnEdit: $('btn-edit'),
   btnShortcuts: $('btn-shortcuts'), btnShare: $('btn-share'),
   btnPrint: $('btn-print'),
@@ -2613,7 +2685,9 @@ function renderChartLine(line, useFlats = false) {
   // Whole-line section tag, e.g. "[Chorus]" or "[Verse 1]"
   const m = line.trim().match(/^\[([^\]]+)\]$/);
   if (m && isSectionTag(m[1])) {
-    return `<div class="section">${escHtml(m[1])}</div>`;
+    const label = m[1];
+    const kind = /chorus|hook|refrain/i.test(label) ? 'chorus' : (/bridge|solo/i.test(label) ? 'bridge' : '');
+    return `<div class="section"${kind ? ` data-kind="${kind}"` : ''}>${escHtml(label)}</div>`;
   }
 
   const tokens = tokenizeLine(line);
@@ -2722,9 +2796,7 @@ function startMetronome() {
     // Fallback (older browsers)
     state.metro.scheduler = setInterval(() => {
       const accent = state.metro.beat % 4 === 0;
-      dom.beatDot.classList.add('tick');
-      if (accent) dom.beatDot.classList.add('accent');
-      setTimeout(() => dom.beatDot.classList.remove('tick', 'accent'), 90);
+      flashBeat(accent);
       state.metro.beat++;
     }, beatSec * 1000);
     return;
@@ -2733,16 +2805,28 @@ function startMetronome() {
   state.metro.nextBeat = ctx.currentTime + 0.05;
   state.metro.beat = 0;
 
+  function flashBeat(accent) {
+    dom.beatDot.classList.add('tick');
+    dom.beatBar?.classList.add('beat-hit');
+    dom.pillBpm?.classList.add('beat-hit');
+    if (accent) {
+      dom.beatDot.classList.add('accent');
+      dom.beatBar?.classList.add('beat-accent');
+      dom.pillBpm?.classList.add('beat-accent');
+    }
+    setTimeout(() => {
+      dom.beatDot.classList.remove('tick', 'accent');
+      dom.beatBar?.classList.remove('beat-hit', 'beat-accent');
+      dom.pillBpm?.classList.remove('beat-hit', 'beat-accent');
+    }, 95);
+  }
+
   function tick() {
     while (state.metro.nextBeat < ctx.currentTime + 0.1) {
       const accent = state.metro.beat % 4 === 0;
       scheduleClick(state.metro.nextBeat, accent);
       const delay = (state.metro.nextBeat - ctx.currentTime) * 1000;
-      setTimeout(() => {
-        dom.beatDot.classList.add('tick');
-        if (accent) dom.beatDot.classList.add('accent');
-        setTimeout(() => dom.beatDot.classList.remove('tick', 'accent'), 90);
-      }, Math.max(0, delay));
+      setTimeout(() => flashBeat(accent), Math.max(0, delay));
       state.metro.nextBeat += beatSec;
       state.metro.beat++;
     }
@@ -2758,6 +2842,8 @@ function stopMetronome() {
   clearInterval(state.metro.scheduler);
   state.metro.scheduler = null;
   dom.beatDot.classList.remove('tick', 'accent');
+  dom.beatBar?.classList.remove('beat-hit', 'beat-accent');
+  dom.pillBpm?.classList.remove('beat-hit', 'beat-accent');
 }
 
 function toggleMetronome() {
@@ -3613,7 +3699,62 @@ function getTheme() { return localStorage.getItem(THEME_KEY) || 'dark'; }
 function setTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   localStorage.setItem(THEME_KEY, theme);
+  const meta = $('meta-theme-color');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#f4f3f6' : '#0a0a12');
 }
+
+/* ── Chart Zoom (A− / A+) ── */
+function applyChartScale(scale) {
+  const clamped = Math.round(Math.max(0.85, Math.min(1.45, scale)) * 100) / 100;
+  document.documentElement.style.setProperty('--chart-scale', clamped);
+  state.prefs.chartScale = clamped;
+  savePrefs();
+}
+applyChartScale(state.prefs.chartScale || 1);
+dom.btnZoomDown?.addEventListener('click', () => {
+  applyChartScale((state.prefs.chartScale || 1) - 0.1);
+  toast(`Chart zoom: ${Math.round((state.prefs.chartScale || 1) * 100)}%`);
+});
+dom.btnZoomUp?.addEventListener('click', () => {
+  applyChartScale((state.prefs.chartScale || 1) + 0.1);
+  toast(`Chart zoom: ${Math.round((state.prefs.chartScale || 1) * 100)}%`);
+});
+
+/* ── Mobile overflow controls toggle ── */
+dom.btnMoreCtrls?.addEventListener('click', () => {
+  const open = dom.controlsSecondary.classList.toggle('open');
+  dom.btnMoreCtrls.setAttribute('aria-expanded', String(open));
+  dom.btnMoreCtrls.classList.toggle('active', open);
+});
+
+/* ── Sample charts for first-run empty stage ── */
+dom.emptySample?.addEventListener('click', () => {
+  const samples = [
+    {
+      id: uid('s'),
+      title: 'Midnight Acoustic (Demo)',
+      artist: 'RiffDeck Samples',
+      key: 'G',
+      bpm: 96,
+      duration: '3:20',
+      content: '[Intro]\n[G]  [D/F#]  [Em7]  [Cadd9]\n\n[Verse 1]\n[G]Late night [D/F#]highway, [Em7]dashlights glow[Cadd9]ing\n[G]Six strings [D/F#]ringing in the [Cadd9]backseat air\n\n[Chorus]\n[Cadd9]Play it [G]loud, [D]hold the [Em7]groove\n[Cadd9]Every [G]chord right [D]where it [G]moves\n\n[Bridge]\n[Am7]Drop the capo, [Bm7]shift the key\n[Cadd9]Built for stage [D]clarity',
+      updatedAt: Date.now()
+    },
+    {
+      id: uid('s'),
+      title: 'Neon Soundcheck (Demo)',
+      artist: 'RiffDeck Samples',
+      key: 'Dm',
+      bpm: 118,
+      duration: '2:55',
+      content: '[Verse 1]\n[Dm]Four-on-the-floor at [Bb]soundcheck time\n[F]Click in the ear and a [C]steady line\n\n[Chorus]\n[Bb]Turn it [F]up, [C]lock the [Dm]beat\n[Bb]Stage-ready [F]charts right [C]at your [Dm]feet',
+      updatedAt: Date.now()
+    }
+  ];
+  samples.forEach((s) => saveSong(s, true));
+  loadSong(samples[0].id);
+  toast('Loaded 2 sample charts', 'ok');
+});
 function toggleTheme() {
   setTheme(getTheme() === 'dark' ? 'light' : 'dark');
 }
