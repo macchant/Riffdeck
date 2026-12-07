@@ -16,10 +16,10 @@
 
 <title>RiffDeck — Setlist for working musicians</title>
 
-<!-- Fonts: Inter for UI, JetBrains Mono for chords/code -->
+<!-- Fonts: Inter for UI, JetBrains Mono for chords/code, Nunito for brand wordmark -->
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Nunito:wght@700;800&display=swap" rel="stylesheet"/>
 
 <style>
 /* ══════════════════════════════════════════════════════════════
@@ -275,21 +275,35 @@ header {
 .menu-toggle.open span:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
 
 .brand-mark {
+  display: none;
   width: 28px; height: 28px;
-  display: grid; place-items: center;
-  color: var(--acc);
+  place-items: center;
+  border-radius: 7px;
+  background: var(--acc-bg);
+  border: 1px solid var(--acc-bd);
+  font-family: 'Nunito', var(--font-ui);
+  font-weight: 800;
+  font-size: .82rem;
+  letter-spacing: -.04em;
+  color: var(--fg-0);
   flex-shrink: 0;
 }
-.brand-mark svg { width: 100%; height: 100%; display: block; }
+.brand-mark em { color: var(--acc); font-style: normal; }
 
 .brand {
-  font-family: var(--font-ui);
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: -.01em;
+  font-family: 'Nunito', var(--font-ui);
+  font-weight: 800;
+  font-size: 1.24rem;
+  letter-spacing: -.03em;
+  line-height: 1;
   color: var(--fg-0);
+  user-select: none;
 }
-.brand em { color: var(--acc); font-style: normal; font-weight: 800; }
+.brand em {
+  color: var(--acc);
+  font-style: normal;
+  font-weight: 700;
+}
 
 /* Setlist switcher */
 .setlist-switcher {
@@ -1349,6 +1363,7 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
 @media (max-width: 480px) {
   header { padding: 0 8px; gap: 6px; }
   .brand { display: none; }
+  .brand-mark { display: grid; }
   .setlist-switcher-btn { max-width: 110px; font-size: .74rem; }
   .search-wrap input { padding-left: 32px; padding-right: 10px; }
   .icon-search { left: 10px; }
@@ -1621,14 +1636,7 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
     <button id="menu-toggle" class="menu-toggle" aria-label="Toggle setlist sidebar" aria-expanded="false">
       <span></span><span></span><span></span>
     </button>
-    <div class="brand-mark" aria-hidden="true">
-      <!-- Fresh logo: a guitar pick with two parallel string-lines through it. "Riff" (strings) + "Deck" (pick/card) -->
-      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M16 4.5 L26.5 7 L24.5 18 Q20.5 27 16 27 Q11.5 27 7.5 18 L5.5 7 Z" fill="currentColor"/>
-        <line x1="9" y1="13" x2="23" y2="13" stroke="#0a0a0b" stroke-width="1.2" stroke-linecap="round"/>
-        <line x1="10" y1="17" x2="22" y2="17" stroke="#0a0a0b" stroke-width="1.2" stroke-linecap="round"/>
-      </svg>
-    </div>
+    <div class="brand-mark" aria-hidden="true">R<em>D</em></div>
     <div class="brand">Riff<em>Deck</em></div>
   </div>
 
