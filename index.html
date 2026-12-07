@@ -550,15 +550,18 @@ header {
 .song-meta .pill.key { background: var(--acc-bg); color: var(--acc-3); border: 1px solid var(--acc-bd); }
 
 .song-drag {
-  width: 16px;
+  width: 20px;
+  height: 28px;
   color: var(--fg-4);
   display: grid; place-items: center;
   cursor: grab;
   opacity: 0;
   transition: opacity .12s var(--ease);
   flex-shrink: 0;
+  touch-action: none;
 }
 .song-row:hover .song-drag { opacity: 1; }
+@media (hover: none) { .song-drag { opacity: .65; } }
 .song-drag:active { cursor: grabbing; }
 
 /* Sidebar bottom action */
@@ -848,7 +851,7 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
   height: 1.4em;
   white-space: pre;
   letter-spacing: .01em;
-  text-shadow: 0 0 8px rgba(167,139,250,.35);
+  text-shadow: 0 0 8px rgba(251,191,36,.28);
 }
 .syl-chord:empty { content: ''; }
 /* When two chords sit on adjacent syllables of the same word ("Run|ning"),
@@ -1267,6 +1270,11 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
   .track-title-display { font-size: clamp(1rem, 4vw, 1.2rem); }
   .track-meta-line { font-size: .58rem; }
   .ctrl-label { display: none; }
+  .controls {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
+    padding-right: 16px;
+  }
 
   .content { flex-direction: column; }
   .video-panel { width: 100% !important; flex-shrink: 0; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 12px; }
@@ -2102,6 +2110,7 @@ function initFirebase() {
       const data = snap.val();
       // Normalize: ensure every song has a string id (legacy data used numeric Date.now())
       state.library = data ? Object.values(data).map((s) => ({ ...s, id: String(s.id) })) : [];
+      persistLocal();
       setStatus(true, 'LIVE SYNC');
       renderAll();
     }, (err) => {
@@ -2114,6 +2123,7 @@ function initFirebase() {
     state.db.ref('setlists').on('value', (snap) => {
       const data = snap.val();
       state.setlists = data ? Object.values(data).map((sl) => ({ ...sl, songIds: (sl.songIds || []).map(String) })) : [];
+      persistLocal();
       // Apply pending share-link param now that setlists are loaded
       if (state._pendingSetlistId && state.setlists.find((s) => s.id === state._pendingSetlistId)) {
         state.activeSetlistId = state._pendingSetlistId;
@@ -2150,18 +2160,18 @@ function persistLocal() {
   } catch {}
 }
 
-function saveSong(song) {
+function saveSong(song, silent) {
   song.id = String(song.id);
-  if (state.db) {
-    return state.db.ref('setlist/' + song.id).set(song)
-      .then(() => toast('Saved', 'ok'))
-      .catch((e) => { console.error(e); toast('Save failed — offline?', 'err'); });
-  }
   const idx = state.library.findIndex((s) => s.id === song.id);
   if (idx > -1) state.library[idx] = song; else state.library.push(song);
   persistLocal();
+  if (state.db) {
+    return state.db.ref('setlist/' + song.id).set(song)
+      .then(() => { if (!silent) toast('Saved', 'ok'); })
+      .catch((e) => { console.error(e); toast('Saved locally — offline?', 'warn'); });
+  }
   renderAll();
-  toast('Saved locally', 'ok');
+  if (!silent) toast('Saved locally', 'ok');
 }
 
 function deleteSong(id) {
@@ -2172,27 +2182,27 @@ function deleteSong(id) {
       saveSetlist(sl, /*silent*/ true);
     }
   });
+  state.library = state.library.filter((s) => s.id !== id);
+  persistLocal();
   if (state.db) {
     return state.db.ref('setlist/' + id).remove()
       .then(() => toast('Track deleted'))
-      .catch(() => toast('Delete failed', 'err'));
+      .catch(() => toast('Deleted locally — offline?', 'warn'));
   }
-  state.library = state.library.filter((s) => s.id !== id);
-  persistLocal();
   renderAll();
   toast('Track deleted');
 }
 
 function saveSetlist(sl, silent) {
   sl.updatedAt = Date.now();
-  if (state.db) {
-    return state.db.ref('setlists/' + sl.id).set(sl)
-      .then(() => { if (!silent) toast('Setlist saved', 'ok'); })
-      .catch(() => toast('Setlist save failed', 'err'));
-  }
   const idx = state.setlists.findIndex((s) => s.id === sl.id);
   if (idx > -1) state.setlists[idx] = sl; else state.setlists.push(sl);
   persistLocal();
+  if (state.db) {
+    return state.db.ref('setlists/' + sl.id).set(sl)
+      .then(() => { if (!silent) toast('Setlist saved', 'ok'); })
+      .catch(() => toast('Saved setlist locally — offline?', 'warn'));
+  }
   renderSetlistMenu();
   renderAll();
   if (!silent) toast('Setlist saved', 'ok');
@@ -2363,7 +2373,7 @@ function renderSongList(filter = '') {
   });
 }
 
-/* Drag-reorder within a custom setlist */
+/* Drag-reorder within a custom setlist (mouse + touch) */
 function wireDrag(row) {
   row.addEventListener('dragstart', (e) => {
     row.classList.add('dragging');
@@ -2393,6 +2403,50 @@ function wireDrag(row) {
     const above = (e.clientY - r.top) < r.height / 2;
     reorderInSetlist(draggedId, row.dataset.id, above);
   });
+
+  // Touch reorder via drag handle
+  const handle = row.querySelector('.song-drag');
+  if (handle) {
+    let targetRow = null;
+    let putAbove = true;
+    const clearDropMarkers = () => {
+      document.querySelectorAll('.song-row').forEach((r) => r.classList.remove('drop-above', 'drop-below'));
+    };
+    handle.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      e.stopPropagation();
+      row.classList.add('dragging');
+    }, { passive: true });
+    handle.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const t = e.touches[0];
+      const el = document.elementFromPoint(t.clientX, t.clientY);
+      const hit = el && el.closest('.song-row');
+      clearDropMarkers();
+      if (hit && hit !== row && hit.dataset.id) {
+        targetRow = hit;
+        const r = hit.getBoundingClientRect();
+        putAbove = (t.clientY - r.top) < r.height / 2;
+        hit.classList.toggle('drop-above', putAbove);
+        hit.classList.toggle('drop-below', !putAbove);
+      } else {
+        targetRow = null;
+      }
+    }, { passive: false });
+    const finishTouch = (e) => {
+      e.stopPropagation();
+      row.classList.remove('dragging');
+      clearDropMarkers();
+      if (targetRow && targetRow.dataset.id && targetRow.dataset.id !== row.dataset.id) {
+        reorderInSetlist(row.dataset.id, targetRow.dataset.id, putAbove);
+      }
+      targetRow = null;
+    };
+    handle.addEventListener('touchend', finishTouch);
+    handle.addEventListener('touchcancel', finishTouch);
+  }
 }
 
 function reorderInSetlist(draggedId, targetId, putAbove) {
@@ -2442,10 +2496,12 @@ function loadSong(id) {
   requestAnimationFrame(updateBottomPadding);
   // Reset scroll
   dom.tabPanel.scrollTop = 0;
+  requestWakeLock();
 }
 
 function clearStage() {
   state.currentSongId = null;
+  releaseWakeLock();
   dom.uiArtist.textContent = '';
   dom.uiTitle.textContent  = 'Welcome to RiffDeck';
   dom.uiKey.textContent    = '—';
@@ -2463,30 +2519,43 @@ function currentSong() {
 /* ══════════════════════════════════════════════════════════════
    TRANSPOSE + CHORD RENDERING
 ══════════════════════════════════════════════════════════════ */
-const NOTES = ['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+const SHARP_NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FLAT_NOTES  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const NOTE_MAP = {
   'C':0,'C#':1,'DB':1,'D':2,'D#':3,'EB':3,'E':4,
   'F':5,'F#':6,'GB':6,'G':7,'G#':8,'AB':8,'A':9,'A#':10,'BB':10,'B':11
 };
 const SECTION_KEYWORDS = ['intro','verse','chorus','pre-chorus','pre chorus','bridge','solo','outro','instrumental','interlude','refrain','tag','break','hook'];
 
-function transposeNote(note, steps) {
+function shouldUseFlats(song, steps) {
+  if (!song || !song.key) return false;
+  const m = song.key.trim().match(/^([A-G][#b]?)(m?)/i);
+  if (!m) return false;
+  const idx = NOTE_MAP[m[1].toUpperCase()];
+  if (idx === undefined) return m[1].includes('b');
+  const n = ((idx + steps) % 12 + 12) % 12;
+  const minor = m[2].toLowerCase() === 'm';
+  const flatRoots = minor ? [0, 2, 3, 5, 7, 10] : [1, 3, 5, 6, 8, 10];
+  return flatRoots.includes(n);
+}
+
+function transposeNote(note, steps, useFlats = false) {
   if (!note) return '';
   const idx = NOTE_MAP[note.toUpperCase()];
   if (idx === undefined) return note;
   let n = (idx + steps) % 12;
   if (n < 0) n += 12;
-  return NOTES[n];
+  return (useFlats ? FLAT_NOTES : SHARP_NOTES)[n];
 }
-function transposeChord(chord, steps) {
+function transposeChord(chord, steps, useFlats = false) {
   if (!steps) return chord;
   const m = chord.match(/^([A-G][#b]?)(.*)$/i);
   if (!m) return chord;
-  let root = transposeNote(m[1], steps);
+  let root = transposeNote(m[1], steps, useFlats);
   let mod = m[2] || '';
   if (mod.includes('/')) {
     const [pre, post] = mod.split('/');
-    mod = pre + '/' + transposeNote(post, steps);
+    mod = pre + '/' + transposeNote(post, steps, useFlats);
   }
   return root + mod;
 }
@@ -2537,7 +2606,7 @@ function tokenizeLine(line) {
   return tokens;
 }
 
-function renderChartLine(line) {
+function renderChartLine(line, useFlats = false) {
   // Empty line
   if (!line.trim()) return '<div class="line empty"></div>';
 
@@ -2564,7 +2633,7 @@ function renderChartLine(line) {
       }
       continue;
     }
-    const chord = t.chord ? transposeChord(t.chord, state.transpose) : '';
+    const chord = t.chord ? transposeChord(t.chord, state.transpose, useFlats) : '';
     html += `<span class="syl"><span class="syl-chord">${escHtml(chord)}</span><span class="syl-lyric">${escHtml(t.lyric || ' ')}</span></span>`;
   }
   html += '</div>';
@@ -2578,13 +2647,14 @@ function renderTabs() {
   dom.emptyStage.style.display = 'none';
   dom.uiTabs.hidden = false;
 
+  const useFlats = shouldUseFlats(song, state.transpose);
   const lines = (song.content || '').split('\n');
-  dom.uiTabs.innerHTML = lines.map(renderChartLine).join('');
+  dom.uiTabs.innerHTML = lines.map((line) => renderChartLine(line, useFlats)).join('');
 
   // Key display with offset hint
   const keyMatch = (song.key || '').match(/^([A-G][#b]?)(.*)$/i);
   if (keyMatch) {
-    const tKey = transposeChord(keyMatch[1], state.transpose) + keyMatch[2];
+    const tKey = transposeChord(keyMatch[1], state.transpose, useFlats) + keyMatch[2];
     dom.uiKey.textContent = tKey;
   } else {
     dom.uiKey.textContent = song.key || '—';
@@ -2700,6 +2770,7 @@ dom.btnMetro.addEventListener('click', toggleMetronome);
    Click  = ±1 BPM
    Hold   = auto-repeat ±1 every 80ms (after 400ms hold)
 ══════════════════════════════════════════════════════════════ */
+let bpmSaveTimer = null;
 function nudgeBpm(delta) {
   const song = currentSong();
   if (!song) { toast('Open a song first'); return; }
@@ -2708,8 +2779,9 @@ function nudgeBpm(delta) {
   if (next === cur) return;
   song.bpm = next;
   dom.uiBpm.textContent = next;
-  saveSong(song);
   if (state.metro.playing) { stopMetronome(); startMetronome(); }
+  clearTimeout(bpmSaveTimer);
+  bpmSaveTimer = setTimeout(() => saveSong(song), 500);
 }
 
 function bindBpmHold(btn, delta) {
@@ -3676,12 +3748,31 @@ if ('serviceWorker' in navigator) {
 }
 
 /* ══════════════════════════════════════════════════════════════
+   SCREEN WAKE LOCK (keep stage screen awake during performance)
+══════════════════════════════════════════════════════════════ */
+let wakeLockSentinel = null;
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator) || wakeLockSentinel) return;
+  try {
+    wakeLockSentinel = await navigator.wakeLock.request('screen');
+    wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+  } catch {}
+}
+function releaseWakeLock() {
+  if (!wakeLockSentinel) return;
+  try { wakeLockSentinel.release(); } catch {}
+  wakeLockSentinel = null;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.currentSongId) requestWakeLock();
+});
+
+/* ══════════════════════════════════════════════════════════════
    BOOT
 ══════════════════════════════════════════════════════════════ */
 applyShareLinkOnLoad();
+fallbackLocal();
 initFirebase();
-// If Firebase doesn't fire in 1s, populate from localStorage
-setTimeout(() => { if (state.library.length === 0 && !state.db) fallbackLocal(); }, 1000);
 updateBottomPadding();
 // Mobile-only first-run hint pointing at the hamburger menu
 setTimeout(maybeShowMenuTip, 700);

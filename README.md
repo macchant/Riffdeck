@@ -1,8 +1,3 @@
-<!--
-  Drop this file in at: Riffdeck/README.md (replaces the existing one).
-  Replace the SCREENSHOT placeholders with real assets in /docs/.
--->
-
 <div align="center">
 
 # 🎸 RiffDeck
@@ -15,9 +10,6 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge)](LICENSE)
 [![PWA](https://img.shields.io/badge/PWA-installable-0ea5e9?style=for-the-badge&logo=pwa&logoColor=white)](https://macchant.github.io/Riffdeck/)
 [![Version](https://img.shields.io/badge/version-1.7-1f2937?style=for-the-badge)](#changelog)
-
-<img src="docs/hero.gif" alt="RiffDeck auto-scrolling a chord chart with the metronome running" width="800"/>
-
 
 </div>
 
@@ -36,7 +28,7 @@ RiffDeck is the app I wished existed: **a fast, offline-first chord chart that a
 ## ✨ Features
 
 ### 🎤 On stage
-- **Smart auto-scroll** — `requestAnimationFrame`-driven, **never drifts**. Set the song duration and the chart finishes _exactly_ when the song ends.
+- **Smooth auto-scroll** — `requestAnimationFrame`-driven constant-rate scrolling (`1–10` speed), remembered per song.
 - **Web Audio metronome** — drift-free, accent on beat 1, restarts cleanly when BPM changes.
 - **BPM nudge** — `−` / `+` buttons (hold to repeat) or `[` / `]` keys.
 - **One-handed keyboard control** — full operation from a footswitch / Bluetooth pedal. Press `?` to see all shortcuts.
@@ -65,26 +57,12 @@ RiffDeck is the app I wished existed: **a fast, offline-first chord chart that a
 
 ---
 
-## 📸 Screenshots
-
-<div align="center">
-
-| Stage view (dark) | Mobile | Print mode |
-|---|---|---|
-| ![Stage view](docs/stage-dark.png) | ![Mobile](docs/mobile.png) | ![Print](docs/print.png) |
-
-<sub>Drop real screenshots into <code>/docs/</code>. Three is plenty.</sub>
-
-</div>
-
----
-
 ## 🧠 Engineering highlights
 
 The interesting parts you can't see from the demo:
 
-### Drift-free auto-scroll
-The naive approach is `setInterval(scrollBy, 16)` which accumulates timing error and ends the song too early or too late. RiffDeck uses a single `requestAnimationFrame` loop and computes scroll position as a function of `(elapsed / songDurationMs) * totalScrollDistance`, so the chart hits the bottom exactly when the song ends — even if a tab is throttled and frames are skipped.
+### Smooth `requestAnimationFrame` auto-scroll
+Instead of `setInterval` pixel jumps, RiffDeck uses a single `requestAnimationFrame` loop with frame-time delta (`pxPerSec * dt / 1000`), keeping scroll speed smooth and consistent across 60Hz, 120Hz, and throttled displays.
 
 ### Web Audio metronome that doesn't drift
 JavaScript timers (`setInterval`) drift by ~10–50ms per minute on busy threads. RiffDeck schedules clicks via the **Web Audio API's sample-accurate clock** (`audioCtx.currentTime + offset`), looking ~100ms ahead and dropping `OscillatorNode`s onto a precise timeline. Result: a metronome that stays locked to the BPM for an entire 90-minute set.
@@ -109,7 +87,7 @@ The print CSS strips every screen color, shadow, font, and chrome element to ren
 | **Audio** | Web Audio API | Sample-accurate metronome scheduling. |
 | **State** | `localStorage` + Firebase | Offline-first, resync on reconnect. |
 | **Offline** | Service Worker + cache-first | App shell cached; works at the gig with no wifi. |
-| **UI** | Vanilla JS + Tailwind (CDN) | Tiny bundle, no framework runtime. |
+| **UI** | Vanilla JS + Custom CSS | Tiny bundle, CSS custom properties, dark & light themes. |
 | **Fonts** | Inter (UI) + JetBrains Mono (chords) | Maximum chord-chart legibility. |
 
 ---
