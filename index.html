@@ -836,6 +836,24 @@ header {
 }
 iframe { width: 100%; height: 100%; border: 0; display: block; }
 
+#lyrics-tools:not([hidden]) {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  padding: 6px 8px; gap: 4px 12px; border-bottom: 1px solid var(--line); background: var(--bg-1);
+}
+.lyrics-switch { display: flex; padding: 3px; background: var(--bg-0); border-radius: var(--r); }
+.lyrics-switch button { color: var(--fg-2); font-size: .78rem; font-weight: 600; padding: 0 12px; min-height: 36px; border-radius: var(--r-sm); }
+.lyrics-switch button[aria-pressed="true"] { background: var(--bg-3); color: var(--fg-0); box-shadow: var(--sh-1); }
+.lyrics-switch button:disabled { color: var(--fg-3); cursor: default; }
+#lyrics-note { color: var(--fg-2); font-size: .72rem; }
+#lyrics-note:empty { display: none; }
+.multilingual .syl { max-width: 100%; min-width: 0; }
+.multilingual .syl-lyric, .multilingual .lyric-only, .reading { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+.multilingual .line { align-items: flex-start; }
+.lyric-pair { margin-bottom: .8em; break-inside: avoid; }
+.lyric-pair .line { margin-bottom: 0; }
+.reading { font-size: .9em; color: var(--fg-2); line-height: 1.45; }
+#edit-reading { min-height: 100px; }
+@media print { #lyrics-tools { display: none !important; } .reading { color: #333; } }
 .tab-panel {
   flex: 1;
   overflow-y: auto;
@@ -1826,6 +1844,14 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
       </div>
     </div>
 
+    <div id="lyrics-tools" hidden>
+      <div role="group" aria-label="Lyrics display" class="lyrics-switch">
+        <button data-lyrics="original">Original</button>
+        <button data-lyrics="romanization">Romanization</button>
+        <button data-lyrics="both">Both</button>
+      </div>
+      <span id="lyrics-note" role="status"></span>
+    </div>
     <!-- Content -->
     <div class="content">
       <div class="video-panel hidden" id="video-panel">
@@ -1924,6 +1950,16 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
         <label for="edit-content">Chords &amp; lyrics</label>
         <textarea id="edit-content" placeholder="[Verse 1]&#10;[Am]Hello darkness [F]my old friend&#10;[C]I've come to [G]talk with you again"></textarea>
       </div>
+      <details class="full" id="reading-editor">
+        <summary>Japanese / Korean lyrics</summary>
+        <div class="field">
+          <label for="edit-language">Language</label>
+          <select id="edit-language"><option value="">Auto detect</option><option value="ja">Japanese</option><option value="ko">Korean</option></select>
+          <label id="reading-label" for="edit-reading">Original lyrics</label>
+          <textarea id="edit-reading" aria-describedby="reading-help"></textarea>
+          <span class="hint" id="reading-help">One line per sung line, including English. Skip headings and instrumentals. Use | at chord changes and - to skip a line. Leave blank for automatic readings of Japanese or Korean script.</span>
+        </div>
+      </details>
     </div>
     <div class="modal-foot">
       <button class="btn-danger" id="editor-delete" hidden>
@@ -2785,6 +2821,8 @@ function loadSong(id) {
 }
 
 function clearStage() {
+  renderSequence++;
+  $('lyrics-tools').hidden = true;
   state.currentSongId = null;
   releaseWakeLock();
   dom.uiArtist.textContent = '';
@@ -2928,6 +2966,171 @@ function renderChartLine(line, useFlats = false) {
   return html;
 }
 
+const nativeLyrics = /[ぁ-ヿ一-龯々가-힣]/;
+const lyricText = line => line.replace(/\[[^\]]+\]/g, '');
+const hasWords = line => /[\p{L}\p{N}]/u.test(lyricText(line));
+function lyricLanguage(song) {
+  if (['ja','ko'].includes(song.language)) return song.language;
+  const tags = categoriesOf(song.categories);
+  if (tags.includes('Korean') || /[가-힣]/.test(song.content)) return 'ko';
+  if (tags.includes('Japanese') || /[ぁ-ヿ]/.test(song.content)) return 'ja';
+  return song.originalLyrics || song.romanization ? 'auto' : '';
+}
+
+let jpDictionary;
+const scriptLoads = new Map();
+function loadReadingScript(name) {
+  if (!scriptLoads.has(name)) scriptLoads.set(name, new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = './vendor/' + name + '.js';
+    script.onload = resolve;
+    script.onerror = () => { scriptLoads.delete(name); reject(new Error('Reading data unavailable')); };
+    document.head.append(script);
+  }));
+  return scriptLoads.get(name);
+}
+async function prepareReadings(text) {
+  const tasks = [loadReadingScript('latin')];
+  if (/[一-龯]/.test(text) && !jpDictionary) tasks.push(loadReadingScript('jp-readings'));
+  await Promise.all(tasks);
+  if (window.jpReadings && !jpDictionary) {
+    jpDictionary = new Map(window.jpReadings.split('\n').map(pair => pair.split(' ')));
+    delete window.jpReadings;
+  }
+}
+
+function japaneseReading(text) {
+  // Longest matching IPADIC stem. Keep unknown characters intact for correction.
+  let kana = '';
+  let matched = false;
+  for (let i = 0; i < text.length;) {
+    let end = Math.min(i + 12, text.length);
+    while (end > i && !jpDictionary?.has(text.slice(i,end))) end--;
+    if (end > i) {
+      if (kana && /[一-龯]/.test(text[i])) kana += ' ';
+      kana += jpDictionary.get(text.slice(i,end));
+      matched = true;
+      i = end;
+    } else {
+      const char = text[i++];
+      const boundary = i === text.length || /[一-龯]/.test(text[i]);
+      const particle = matched && boundary && 'はをにへとのがもで'.includes(char);
+      if (particle) kana += ' ';
+      if ((particle || (i > 1 && boundary)) && char === 'は') kana += 'わ';
+      else if (particle && char === 'へ') kana += 'え';
+      else kana += char;
+    }
+  }
+  return RiffLatin.toRomaji(kana).toLowerCase();
+}
+function autoReading(line) {
+  return line.normalize('NFC').replace(/([ぁ-ヿ一-龯々])(?=\[[^\]]+\][ぁ-ヿ一-龯々])/g, '$1 ').replace(/\[[^\]]+\]|[가-힣]+|[ぁ-ヿ一-龯々]+/g, word => {
+    if (word.startsWith('[')) return word;
+    return /[가-힣]/.test(word) ? RiffLatin.romanize(word) : japaneseReading(word);
+  });
+}
+
+// The chart owns all chords. Manual lines can mark chord changes with | or matching [chords].
+function pairLine(base, other) {
+  const pieces = base.split(/(\[[^\]]+\])/g);
+  const slots = [];
+  for (let i=0; i<pieces.length; i+=2) if (pieces[i].trim()) slots.push(i);
+  const explicit = other.split(/\||\[[^\]]+\]/g).filter(s => s.trim());
+  if (!slots.length || !explicit.length) return base;
+  const text = explicit.join(' ');
+  const units = /\s/.test(text.trim()) && text.trim().split(/\s+/).length >= slots.length
+    ? text.trim().match(/\S+\s*/g) : Array.from(text);
+  slots.forEach((slot,i) => {
+    pieces[slot] = explicit.length === slots.length ? explicit[i] :
+      units.slice(Math.round(i*units.length/slots.length), Math.round((i+1)*units.length/slots.length)).join('');
+  });
+  return pieces.join('');
+}
+
+function companionLines(value) {
+  return typeof value === 'string' ? value.split(/\r?\n/).filter(line => hasWords(line) || line.trim() === '-') : [];
+}
+
+let renderSequence = 0;
+async function displayLyrics(song, useFlats) {
+  const sequence = ++renderSequence;
+  const box = $('lyrics-tools');
+  const note = $('lyrics-note');
+  const content = song.content || '';
+  const lines = content.split('\n');
+  const language = lyricLanguage(song);
+  box.hidden = !language;
+  dom.uiTabs.classList.toggle('multilingual', !!language);
+  const originalBase = nativeLyrics.test(lyricText(content));
+  const manual = companionLines(originalBase ? song.romanization : song.originalLyrics);
+  const missing = !originalBase && !manual.length;
+  const mode = !language ? 'original' : missing ? 'romanization' : state.prefs.lyricsMode || 'original';
+  for (const btn of box.querySelectorAll('[data-lyrics]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.lyrics === mode));
+    btn.disabled = missing && btn.dataset.lyrics !== 'romanization';
+  }
+  note.textContent = missing ? 'Add original lyrics in Edit song' : '';
+  const plain = () => lines.map(line => renderChartLine(line, useFlats)).join('');
+  if (!language || missing || (originalBase && mode === 'original') || (!originalBase && mode === 'romanization')) {
+    dom.uiTabs.innerHTML = plain();
+    return;
+  }
+  const needAuto = originalBase && (manual.length < lines.filter(hasWords).length || manual.some(l => l.trim() === '-'));
+  if (needAuto && (!window.RiffLatin || (/[一-龯]/.test(content) && !jpDictionary))) {
+    dom.uiTabs.innerHTML = plain();
+    note.textContent = 'Loading readings…';
+    try { await prepareReadings(content); }
+    catch {
+      if (sequence === renderSequence) note.textContent = 'Readings unavailable · Add a manual version in Edit song';
+      return;
+    }
+    if (sequence !== renderSequence || currentSong()?.id !== song.id) return;
+  }
+  let index = 0, incomplete = false;
+  const html = lines.map(line => {
+    if (!hasWords(line)) return renderChartLine(line, useFlats);
+    const override = manual[index++]?.trim();
+    const other = override && override !== '-' ? pairLine(line, override)
+      : originalBase && nativeLyrics.test(line) ? autoReading(line) : line;
+    const original = originalBase ? line : other;
+    const roman = originalBase ? other : line;
+    if (nativeLyrics.test(roman) || (!originalBase && other === line)) incomplete = true;
+    const rendered = renderChartLine(mode === 'romanization' ? roman : original, useFlats);
+    if (mode !== 'both' || lyricText(roman).trim() === lyricText(original).trim()) return rendered;
+    return '<div class="lyric-pair">' + rendered + '<div class="reading">' + escHtml(lyricText(roman)) + '</div></div>';
+  }).join('');
+  dom.uiTabs.innerHTML = html;
+  note.textContent = incomplete ? 'Some lines need a reading in Edit song' : needAuto ? 'Auto · Edit to correct' : '';
+}
+
+$('lyrics-tools').addEventListener('click', async event => {
+  const mode = event.target.closest('[data-lyrics]')?.dataset.lyrics;
+  const song = currentSong();
+  if (!mode || !song) return;
+  const panel = dom.tabPanel;
+  const fraction = panel.scrollTop / Math.max(1,panel.scrollHeight-panel.clientHeight);
+  state.prefs.lyricsMode = mode;
+  savePrefs();
+  await displayLyrics(song, shouldUseFlats(song,state.transpose));
+  if (currentSong() === song && state.prefs.lyricsMode === mode) panel.scrollTop = fraction * (panel.scrollHeight-panel.clientHeight);
+});
+
+function lyricFields(raw) {
+  const fields = {};
+  if (['ja','ko'].includes(raw.language)) fields.language = raw.language;
+  for (const key of ['romanization','originalLyrics']) {
+    if (typeof raw[key] === 'string' && raw[key].trim()) fields[key] = raw[key].trim();
+  }
+  return fields;
+}
+function updateReadingEditor() {
+  const original = nativeLyrics.test(lyricText(dom.editContent.value));
+  $('reading-label').textContent = original ? 'Romanization override' : 'Original lyrics';
+  $('edit-reading').placeholder = original ? 'Kimi to |aruita michi' : '君と|歩いた道';
+}
+dom.editContent.addEventListener('input', updateReadingEditor);
+
+
 function renderTabs() {
   const song = currentSong();
   if (!song) return;
@@ -2936,8 +3139,7 @@ function renderTabs() {
   dom.uiTabs.hidden = false;
 
   const useFlats = shouldUseFlats(song, state.transpose);
-  const lines = (song.content || '').split('\n');
-  dom.uiTabs.innerHTML = lines.map((line) => renderChartLine(line, useFlats)).join('');
+  displayLyrics(song, useFlats);
 
   // Key display with offset hint
   const keyMatch = (song.key || '').match(/^([A-G][#b]?)(.*)$/i);
@@ -3283,6 +3485,10 @@ function openSongEditor(id) {
   dom.editYt.value       = song ? (song.youtube_id || '') : '';
   dom.editContent.value  = song ? (song.content || '') : '';
 
+  $('edit-language').value = song?.language || '';
+  $('edit-reading').value = (nativeLyrics.test(lyricText(dom.editContent.value)) ? song?.romanization : song?.originalLyrics) || '';
+  $('reading-editor').open = !!(song && lyricLanguage(song));
+  updateReadingEditor();
   showModal(dom.editorModal);
   setTimeout(() => dom.editTitle.focus(), 250);
 }
@@ -3312,6 +3518,8 @@ dom.editorSave.addEventListener('click', () => {
     duration:   dom.editDuration.value.trim(),
     youtube_id: dom.editYt.value.trim(),
     content:    dom.editContent.value,
+    ...lyricFields({ language: $('edit-language').value,
+      [nativeLyrics.test(lyricText(dom.editContent.value)) ? 'romanization' : 'originalLyrics']: $('edit-reading').value }),
     updatedAt:  Date.now(),
   };
   if (saveSong(song) === false) return;
@@ -3483,6 +3691,7 @@ function normalizeSong(raw, fallbackTitle) {
     id: (id && !FIREBASE_BAD_KEY.test(id)) ? id : '',
     title,
     categories: categoriesOf(raw.categories),
+    ...lyricFields(raw),
     favorite: raw.favorite === true,
     artist:    String(pickField(raw, IMPORT_ALIASES.artist) || '').trim(),
     key:       String(pickField(raw, IMPORT_ALIASES.key) || '').trim(),
@@ -3693,6 +3902,7 @@ async function commitImport() {
       id,
       title: src.title,
       ...(categories.length ? { categories } : {}),
+      ...lyricFields(src),
       artist: src.artist,
       key: src.key,
       bpm: src.bpm,

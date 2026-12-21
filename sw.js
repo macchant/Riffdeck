@@ -4,7 +4,7 @@
  *   - Static assets (manifest, icons): cache-first
  *   - Firebase / YouTube / fonts: passthrough (network-only)
  */
-const CACHE = 'riffdeck-v1.8';
+const CACHE = 'riffdeck-v1.9';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,7 +17,11 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(APP_SHELL).catch(() => {}))
+    caches.open(CACHE).then(async c => {
+      await c.addAll(APP_SHELL);
+      // Failure to fetch extra readings must not prevent installation.
+      await Promise.allSettled(['./vendor/latin.js', './vendor/jp-readings.js'].map(url => c.add(url)));
+    })
       .then(() => self.skipWaiting())
   );
 });
@@ -25,7 +29,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k === 'riffdeck-v1.8').map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });

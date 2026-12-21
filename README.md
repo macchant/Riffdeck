@@ -53,6 +53,36 @@ Choose **Band** or **Personal** in the sidebar. On phones, open the menu first.
 
 Browser storage is accessible to anyone using that profile and to scripts on the same origin. Clearing site data removes local songs. Keep backups outside the public repository.
 
+### Japanese and Korean lyrics
+
+Choose **Original**, **Romanization**, or **Both** above the chart. Both shows the reading below each lyric line. Chords, section headings and instrumental lines appear once. The display preference stays in this browser, separately for Band and Personal.
+
+RiffDeck detects kana and Hangul. For kanji-only or Latin-only charts, set Japanese or Korean in **Edit song → Japanese / Korean lyrics**, or use the corresponding category. Automatic readings run locally using WanaKana, IPADIC and Revised Romanization for Korean. The PWA caches the reading files for offline use. Kanji readings, word boundaries and sung pronunciations may need corrections.
+
+In the editor, enter one companion line for each sung line, including English. Omit sections, blank lines and instrumental passages. Use `-` for a line that needs no override and `|` to mark chord changes. Without separators RiffDeck estimates the chord positions. A chart written only in Latin letters needs original lyrics before Original and Both become available.
+
+Example bulk import with a manual Japanese reading and automatic Korean reading
+
+```json
+{
+  "songs": [
+    {
+      "title": "Japanese example",
+      "language": "ja",
+      "content": "[Verse]\n[C]君と[G]歩いた道",
+      "romanization": "Kimi to |aruita michi"
+    },
+    {
+      "title": "Korean example",
+      "language": "ko",
+      "content": "[Verse]\n[D]안녕하세요"
+    }
+  ]
+}
+```
+
+For existing romanized charts, keep the chord chart in `content` and supply the companion text in `originalLyrics`. See [third-party notices](vendor/NOTICES.txt) for library and dictionary credits.
+
 ### 👥 Band sync
 - **Real-time Firebase Realtime Database** — edit on one device, instantly visible on another.
 - **Setlist share-links** — `?s=<setlistId>` opens the same set on bandmates' phones.
@@ -210,6 +240,8 @@ The virtual `"all"` setlist is computed client-side and contains every song in t
 ## 📜 Changelog
 
 ### Unreleased
+
+- Added local Japanese and Korean lyric readings, three display modes and editable companion lyrics.
 
 - Separate Personal songs and setlists from Band sync, migrate local Japan data and filter songs by category or favorites.
 - **Light theme legibility pass** — secondary text was set in gray-400 on light surfaces (~2:1 contrast, effectively unreadable for the small labels: drop-zone hint, stat labels, artist lines, form hints). Fixed by darkening the muted text ramp (`--fg-3` → `#4b5563`, `--fg-4` → `#5b6472`), darkening the amber "duplicate" stat colour, giving the drop zone a visible dashed edge, and fixing the track-pill values that were hard-coded to white (invisible on light pills). Every light-theme text now passes WCAG AA (≥ 4.5:1); the dark theme is untouched.
