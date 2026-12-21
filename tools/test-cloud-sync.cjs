@@ -47,6 +47,7 @@ const storeStub = [
       if (seed) await p.evaluate(()=>saveSong({id:'demo',title:'First',content:'[D]test'},true));
       await p.click('#backup-open');
       await p.click('#cloud-login');
+      await p.getByRole('button',{name:'Sign in with Google',exact:true}).click();
       await p.waitForSelector('#cloud-upload');
       return p;
     }

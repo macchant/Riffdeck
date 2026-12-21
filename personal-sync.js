@@ -154,7 +154,6 @@
     closeSidebar();
     dialog.showModal();
     showHistory();
-    if (cloudEnabled && !auth) prepareCloud();
   };
   $('backup-close').onclick = () => dialog.close();
   $('backup-download').onclick = () => downloadJson('riffdeck-full-' + new Date().toISOString().slice(0,10) + '.personal.json', JSON.parse(snapshot()));
@@ -176,6 +175,7 @@
   const connected = () => !!user && auth?.currentUser?.uid === user.uid;
   function cloudStatus(text) {
     $('cloud-state').textContent = (user ? (user.email || 'Google account') + ' · ' : '') + text;
+    $('cloud-login').textContent = auth ? 'Sign in with Google' : 'Set up Google sign-in';
     $('cloud-login').hidden = !cloudEnabled || !!user || loading;
     $('cloud-logout').hidden = !user;
     $('cloud-refresh').hidden = !user || uploading;
