@@ -721,7 +721,8 @@ header {
 }
 .controls-secondary { display: contents; }
 .controls-more-btn { display: none; }
-#btn-scroll-play { min-width: 64px; font-weight: 700; letter-spacing: .03em; }
+#btn-scroll-play { min-width: 68px; flex-direction: column; line-height: 1.1; padding: 0 4px; font-weight: 700; letter-spacing: .03em; }
+#scroll-speed { font-size: .64rem; color: var(--fg-2); font-weight: 500; font-variant-numeric: tabular-nums; }
 #btn-scroll-play.active { background: var(--acc-bg); color: var(--acc-3); }
 
 .ctrl {
@@ -861,7 +862,7 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
   padding: 28px 36px;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   position: relative;
 }
 
@@ -1042,7 +1043,8 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
 .scroll-progress-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--acc), var(--acc-3));
-  width: 0%;
+  width: 100%;
+  transform: scaleX(0);
   transform-origin: 0 0;
 }
 
@@ -1800,7 +1802,7 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
         <!-- Auto-scroll -->
         <div class="ctrl" role="group" aria-label="Auto-scroll">
           <button class="ctrl-btn" id="btn-scroll-down" aria-label="Slower auto-scroll" title="Slower (↓)">−</button>
-          <button class="ctrl-val btn" id="btn-scroll-play" aria-label="Toggle auto-scroll" title="Play/Pause auto-scroll (Space)">PLAY</button>
+          <button class="ctrl-val btn" id="btn-scroll-play" aria-label="Toggle auto-scroll" title="Play/Pause auto-scroll (Space)"><span id="scroll-action">PLAY</span><span id="scroll-speed">3/10</span></button>
           <button class="ctrl-btn" id="btn-scroll-up" aria-label="Faster auto-scroll" title="Faster (↑)">+</button>
         </div>
 
@@ -1939,12 +1941,12 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
       <div class="field">
         <label for="edit-duration">Duration <span style="text-transform:none;color:var(--fg-4);font-weight:400">(mm:ss, optional)</span></label>
         <input type="text" id="edit-duration" placeholder="e.g. 3:42" autocomplete="off" pattern="^\d{1,2}:\d{2}$"/>
-        <span class="hint">Used by smart auto-scroll to time the chart to the song.</span>
+        <span class="hint">For reference. Adjust scroll speed with − and + during playback.</span>
       </div>
       <div class="field">
-        <label for="edit-yt">YouTube ID</label>
-        <input type="text" id="edit-yt" placeholder="e.g. Pgum6OT_VH8" autocomplete="off"/>
-        <span class="hint">The part after youtube.com/watch?v=</span>
+        <label for="edit-yt">YouTube URL or ID</label>
+        <input type="text" id="edit-yt" placeholder="YouTube link or video ID" autocomplete="off" autocapitalize="off" spellcheck="false"/>
+        <span class="hint">Paste a YouTube link or 11-character ID. Clear to remove.</span>
       </div>
       <div class="field full">
         <label for="edit-content">Chords &amp; lyrics</label>
@@ -2141,7 +2143,7 @@ const state = {
   activeSetlistId: 'all', // 'all' = virtual "All Songs"
   currentSongId: null,
   transpose: 0,           // current transpose offset for active song
-  scrollSpeed: 3,         // 1..10 fallback when no duration
+  scrollSpeed: 3,         // Per-song speed level, 1 to 10
   scrolling: false,
   metro: { playing: false, ctx: null, scheduler: null, nextBeat: 0, beat: 0 },
   videoVisible: false,
@@ -2802,14 +2804,11 @@ function loadSong(id) {
   dom.uiBpm.textContent    = song.bpm || '—';
 
   // Per-song scroll speed memory
-  state.scrollSpeed = (state.prefs.scrollSpeed && state.prefs.scrollSpeed[id]) || 3;
+  state.scrollSpeed = Math.max(1, Math.min(10, Math.round(Number(state.prefs.scrollSpeed?.[id])) || 3));
+  showScrollSpeed();
 
   // Video panel
-  if (state.videoVisible && song.youtube_id) {
-    dom.uiVideo.src = `https://www.youtube.com/embed/${song.youtube_id}`;
-  } else {
-    dom.uiVideo.src = '';
-  }
+  updateVideo(song);
 
   renderTabs();
   renderSongList(dom.search.value);
@@ -2830,7 +2829,7 @@ function clearStage() {
   dom.uiKey.textContent    = '—';
   dom.uiBpm.textContent    = '—';
   dom.uiTrans.textContent  = '±0';
-  dom.uiVideo.src = '';
+  dom.uiVideo.removeAttribute('src');
   dom.uiTabs.replaceChildren();
   dom.uiTabs.hidden = true;
   dom.emptyStage.style.display = 'flex';
@@ -3283,7 +3282,10 @@ function nudgeBpm(delta) {
   dom.uiBpm.textContent = next;
   if (state.metro.playing) { stopMetronome(); startMetronome(); }
   clearTimeout(bpmSaveTimer);
-  bpmSaveTimer = setTimeout(() => saveSong(song), 500);
+  bpmSaveTimer = setTimeout(() => {
+    // A pending BPM adjustment must never rewrite a newer edit or resurrect a deletion.
+    if (state.library.includes(song)) saveSong(song, true);
+  }, 500);
 }
 
 function bindBpmHold(btn, delta) {
@@ -3314,43 +3316,47 @@ bindBpmHold(dom.btnBpmUp,   +1);
 ══════════════════════════════════════════════════════════════ */
 let scrollRaf = null;
 
-/**
- * Auto-scroll: dead-simple constant-rate scrolling, modeled on the legacy
- * `setInterval` approach but using rAF for smoothness and frame-time delta
- * so the rate stays consistent regardless of refresh rate.
- *
- * No duration logic, no easing, no auto-stop, no pause-on-touch. The user
- * presses STOP (or hits Space) when they're done. Predictable and bulletproof.
- */
-let scrollLastT = 0;
+// Keep the fractional distance between frames. Browsers can snap scrollTop
+// to device pixels, especially at low speeds and on high-refresh screens.
+const scrollRates = [8, 14, 22, 30, 40, 52, 66, 84, 106, 132];
+function showScrollSpeed() {
+  $('scroll-speed').textContent = state.scrollSpeed + '/10';
+  dom.btnScrollPlay.setAttribute('aria-label', (state.scrolling ? 'Stop' : 'Play') +
+    ' auto-scroll, speed ' + state.scrollSpeed + ' of 10');
+}
 
 function startScroll() {
+  if (state.scrolling) return;
   const panel = dom.tabPanel;
-  if (panel.scrollHeight - panel.clientHeight <= 4) {
+  const max = panel.scrollHeight - panel.clientHeight;
+  if (max <= 4) {
     toast('Chart fits the screen — nothing to scroll');
     return;
   }
-
+  if (panel.scrollTop >= max - 1) panel.scrollTop = 0;
+  let lastTime = null;
+  let position = panel.scrollTop;
+  let lastApplied = position;
   state.scrolling = true;
-  scrollLastT = 0;
-  dom.btnScrollPlay.textContent = 'STOP';
+  $('scroll-action').textContent = 'STOP';
+  showScrollSpeed();
   dom.btnScrollPlay.classList.add('active');
   dom.scrollProgress.classList.add('active');
+  dom.uiTabs.style.willChange = 'transform';
 
   function step(now) {
     if (!state.scrolling) return;
-    if (scrollLastT) {
-      const dt = now - scrollLastT;
-      // scrollSpeed 1..10 → 25..250 px/sec (legacy was ~50 px/sec at speed 2)
-      const pxPerSec = state.scrollSpeed * 25;
-      panel.scrollTop += pxPerSec * dt / 1000;
-    }
-    scrollLastT = now;
     const total = panel.scrollHeight - panel.clientHeight;
-    if (total > 0) {
-      const pct = Math.min(100, (panel.scrollTop / total) * 100);
-      dom.scrollProgressFill.style.width = pct + '%';
-    }
+    const actual = panel.scrollTop;
+    if (actual !== lastApplied) position = actual; // Follow manual scroll or a layout change.
+    const elapsed = lastTime === null ? 0 : Math.min(50, now - lastTime);
+    lastTime = now;
+    position = Math.min(total, position + scrollRates[state.scrollSpeed - 1] * elapsed / 1000);
+    panel.scrollTop = position;
+    lastApplied = panel.scrollTop;
+    dom.uiTabs.style.transform = 'translate3d(0,' + (lastApplied - position) + 'px,0)';
+    dom.scrollProgressFill.style.transform = 'scaleX(' + (total > 0 ? position / total : 0) + ')';
+    if (position >= total) { stopScroll(); return; }
     scrollRaf = requestAnimationFrame(step);
   }
   scrollRaf = requestAnimationFrame(step);
@@ -3358,10 +3364,12 @@ function startScroll() {
 
 function stopScroll() {
   state.scrolling = false;
-  if (scrollRaf) cancelAnimationFrame(scrollRaf);
+  if (scrollRaf !== null) cancelAnimationFrame(scrollRaf);
   scrollRaf = null;
-  scrollLastT = 0;
-  dom.btnScrollPlay.textContent = 'PLAY';
+  dom.uiTabs.style.removeProperty('transform');
+  dom.uiTabs.style.removeProperty('will-change');
+  $('scroll-action').textContent = 'PLAY';
+  showScrollSpeed();
   dom.btnScrollPlay.classList.remove('active');
   dom.scrollProgress.classList.remove('active');
 }
@@ -3378,8 +3386,7 @@ function bumpScroll(delta) {
     state.prefs.scrollSpeed[state.currentSongId] = state.scrollSpeed;
     savePrefs();
   }
-  toast(`Scroll speed: ${state.scrollSpeed}/10`);
-  // Speed change takes effect on next frame automatically — no restart needed.
+  showScrollSpeed();
 }
 dom.btnScrollUp.addEventListener('click', () => bumpScroll(+1));
 dom.btnScrollDown.addEventListener('click', () => bumpScroll(-1));
@@ -3394,17 +3401,17 @@ dom.uiTrans.addEventListener('click', () => setTranspose(0)); // click value to 
 /* ══════════════════════════════════════════════════════════════
    VIDEO PANEL TOGGLE
 ══════════════════════════════════════════════════════════════ */
+function updateVideo(song) {
+  const video = state.videoVisible && extractYouTubeId(song?.youtube_id);
+  if (video) dom.uiVideo.src = 'https://www.youtube.com/embed/' + video;
+  else dom.uiVideo.removeAttribute('src');
+}
 function toggleVideo() {
   state.videoVisible = !state.videoVisible;
   dom.videoPanel.classList.toggle('hidden', !state.videoVisible);
   dom.btnVideo.classList.toggle('active', state.videoVisible);
   dom.btnVideo.setAttribute('aria-pressed', String(state.videoVisible));
-  const song = currentSong();
-  if (state.videoVisible && song && song.youtube_id) {
-    dom.uiVideo.src = `https://www.youtube.com/embed/${song.youtube_id}`;
-  } else {
-    dom.uiVideo.src = '';
-  }
+  updateVideo(currentSong());
   requestAnimationFrame(updateBottomPadding);
 }
 dom.btnVideo.addEventListener('click', toggleVideo);
@@ -3470,6 +3477,7 @@ dom.search.addEventListener('input', () => renderSongList(dom.search.value));
    SONG EDITOR MODAL
 ══════════════════════════════════════════════════════════════ */
 function openSongEditor(id) {
+  if (state.scrolling) stopScroll();
   const editing = !!id;
   const song = editing ? state.library.find((s) => s.id === id) : null;
   dom.editorTitle.textContent = (editing ? 'Edit song' : 'New song') + ' · ' + libraryName;
@@ -3490,9 +3498,25 @@ function openSongEditor(id) {
   $('reading-editor').open = !!(song && lyricLanguage(song));
   updateReadingEditor();
   showModal(dom.editorModal);
-  setTimeout(() => dom.editTitle.focus(), 250);
+  dom.editTitle.focus({ preventScroll: true });
+  editorBaseline = editorFields();
+  window.addEventListener('beforeunload', protectSongDraft);
 }
-function closeSongEditor() { hideModal(dom.editorModal); }
+let editorBaseline = '';
+function editorFields() {
+  return JSON.stringify(Array.from(dom.editorModal.querySelectorAll('input, textarea, select'), field => field.value));
+}
+function protectSongDraft(event) {
+  if (editorFields() === editorBaseline) return;
+  event.preventDefault();
+  event.returnValue = true;
+}
+function closeSongEditor(committed = false) {
+  if (committed !== true && editorFields() !== editorBaseline && !confirm('Discard unsaved song changes?')) return;
+  window.removeEventListener('beforeunload', protectSongDraft);
+  hideModal(dom.editorModal);
+}
+dom.editYt.addEventListener('input', () => dom.editYt.setCustomValidity(''));
 
 dom.btnAddSong.addEventListener('click', () => { openSongEditor(null); closeSidebar(); });
 dom.emptyAdd.addEventListener('click', () => openSongEditor(null));
@@ -3507,6 +3531,12 @@ dom.editorModal.addEventListener('click', (e) => { if (e.target === dom.editorMo
 dom.editorSave.addEventListener('click', () => {
   const title = dom.editTitle.value.trim();
   if (!title) { toast('Song title is required', 'err'); dom.editTitle.focus(); return; }
+  const video = extractYouTubeId(dom.editYt.value);
+  if (dom.editYt.value.trim() && !video) {
+    dom.editYt.setCustomValidity('Paste a valid YouTube video link or 11-character ID.');
+    dom.editYt.reportValidity();
+    return;
+  }
   const id = dom.editId.value || uid('s');
   const song = {
     id,
@@ -3516,14 +3546,14 @@ dom.editorSave.addEventListener('click', () => {
     key:        dom.editKey.value.trim(),
     bpm:        parseInt(dom.editBpm.value, 10) || 0,
     duration:   dom.editDuration.value.trim(),
-    youtube_id: dom.editYt.value.trim(),
+    youtube_id: video,
     content:    dom.editContent.value,
     ...lyricFields({ language: $('edit-language').value,
       [nativeLyrics.test(lyricText(dom.editContent.value)) ? 'romanization' : 'originalLyrics']: $('edit-reading').value }),
     updatedAt:  Date.now(),
   };
   if (saveSong(song) === false) return;
-  closeSongEditor();
+  closeSongEditor(true);
   // Auto-add to current setlist if not "all"
   if (state.activeSetlistId !== 'all') {
     const sl = state.setlists.find((s) => s.id === state.activeSetlistId);
@@ -3546,7 +3576,7 @@ dom.editorDelete.addEventListener('click', () => {
   if (!id) return;
   if (!confirm('Delete this track from your library?')) return;
   if (deleteSong(id) === false) return;
-  closeSongEditor();
+  closeSongEditor(true);
 });
 
 /* ══════════════════════════════════════════════════════════════
@@ -3597,11 +3627,20 @@ function normalizeDuration(v) {
 
 function extractYouTubeId(v) {
   const s = String(v == null ? '' : v).trim();
+  const valid = /^[A-Za-z0-9_-]{11}$/;
+  if (valid.test(s)) return s;
   if (!s) return '';
-  const m = s.match(/(?:v=|youtu\.be\/|\/embed\/|shorts\/|\/live\/)([A-Za-z0-9_-]{11})/);
-  if (m) return m[1];
-  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
-  return '';
+  try {
+    const url = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s);
+    const host = url.hostname.replace(/^(www|m|music)\./, '');
+    const [, type, pathId] = url.pathname.split('/');
+    let id;
+    if (host === 'youtu.be') id = type;
+    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      id = ['embed', 'shorts', 'live', 'v'].includes(type) ? pathId : url.searchParams.get('v');
+    }
+    return id && valid.test(id) ? id : '';
+  } catch { return ''; }
 }
 
 /* ChordPro → RiffDeck bracket syntax.
@@ -3907,7 +3946,8 @@ async function commitImport() {
       key: src.key,
       bpm: src.bpm,
       duration: src.duration,
-      youtube_id: src.youtube_id,
+      // A chart-only update must not erase a video added in the editor.
+      youtube_id: src.youtube_id || merged.get(id)?.youtube_id || previous.get(id)?.youtube_id || '',
       content: src.content,
       updatedAt: now,
     });
@@ -4273,6 +4313,13 @@ function onKey(e) {
   // Ignore when typing in form fields
   const tag = (e.target && e.target.tagName) || '';
   const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+
+  if (e.defaultPrevented || e.isComposing) return;
+  if (document.querySelector('.modal-overlay.active') && e.key !== 'Escape') {
+    // Keep native text deletion, but prevent Backspace from navigating away on lost focus.
+    if (e.key === 'Backspace' && !inField) e.preventDefault();
+    return;
+  }
 
   // Always handle Escape
   if (e.key === 'Escape') {

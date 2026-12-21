@@ -39,7 +39,7 @@ RiffDeck is the app I wished existed: **a fast, offline-first chord chart that a
 - **Chromatic transpose** with slash-chord support — `[G/B]` → `[Ab/C]`.
 - **Per-song memory** — transpose offset and scroll speed remember themselves per song, per device.
 - **Print mode** — clean black-on-white serif chart, strips all UI chrome. Letter / A4 portrait optimized.
-- **YouTube reference panel** — drop in a YT ID and the video sits next to the chart.
+- **YouTube reference panel** — paste a YouTube video URL or 11-character ID. Overwriting a chart with an empty video field keeps the existing video. Clear the field in Edit song to remove it.
 
 ### Band and Personal libraries
 
@@ -104,7 +104,7 @@ For existing romanized charts, keep the chord chart in `content` and supply the 
 The interesting parts you can't see from the demo:
 
 ### Smooth `requestAnimationFrame` auto-scroll
-Instead of `setInterval` pixel jumps, RiffDeck uses a single `requestAnimationFrame` loop with frame-time delta (`pxPerSec * dt / 1000`), keeping scroll speed smooth and consistent across 60Hz, 120Hz, and throttled displays.
+Use − and + beside PLAY to adjust the speed while reading. The button shows the saved level for this song. The ten levels range from 8 to 132 pixels per second. The animation carries fractional pixels across frames, limits jumps after a stall, follows manual scrolling and stops at the bottom. Press PLAY again at the bottom to restart.
 
 ### Web Audio metronome that doesn't drift
 JavaScript timers (`setInterval`) drift by ~10–50ms per minute on busy threads. RiffDeck schedules clicks via the **Web Audio API's sample-accurate clock** (`audioCtx.currentTime + offset`), looking ~100ms ahead and dropping `OscillatorNode`s onto a precise timeline. Result: a metronome that stays locked to the BPM for an entire 90-minute set.
@@ -240,6 +240,9 @@ The virtual `"all"` setlist is computed client-side and contains every song in t
 ## 📜 Changelog
 
 ### Unreleased
+
+- Protected unsaved edits when dismissing the song editor and kept keyboard shortcuts inactive inside dialogs.
+- Added YouTube URL support, preserved video IDs during chart-only reimports and improved low-speed scrolling.
 
 - Added local Japanese and Korean lyric readings, three display modes and editable companion lyrics.
 
