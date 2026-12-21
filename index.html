@@ -415,6 +415,7 @@ header {
 }
 
 /* Header right cluster */
+.header-right [hidden] { display: none; }
 .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .icon-btn {
   width: 36px; height: 36px;
@@ -484,6 +485,25 @@ header {
   z-index: 60;
 }
 
+.library-tools { padding: 12px 12px 0; display: grid; gap: 8px; }
+.library-tabs { display: flex; gap: 4px; padding: 3px; background: var(--bg-0); border-radius: var(--r); }
+.library-tabs a {
+  flex: 1; text-align: center; padding: 10px 0; color: var(--fg-2);
+  text-decoration: none; font-size: .78rem; font-weight: 600; border-radius: var(--r-sm);
+}
+.library-tabs a[aria-current] { background: var(--bg-3); color: var(--fg-0); box-shadow: var(--sh-1); }
+.library-filter { display: flex; gap: 6px; }
+.library-filter select {
+  flex: 1; min-width: 0; font: inherit; font-size: .8rem; padding: 0 8px;
+  color: var(--fg-1); background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-sm);
+}
+.star { display: grid; place-items: center; width: 36px; height: 36px; flex: none;
+  font-size: 1.2rem; color: var(--fg-2); border-radius: var(--r-sm); }
+.star:hover, .star[aria-pressed="true"] { color: var(--acc-3); background: var(--acc-bg); }
+#favorites { border: 1px solid var(--line-2); height: 40px; width: 42px; }
+#library-note { color: var(--fg-2); font-size: .72rem; line-height: 1.4; }
+.sidebar { overflow-y: auto; }
+.sidebar .song-list { min-height: 96px; }
 .sidebar-section-head {
   display: flex; align-items: center; justify-content: space-between;
   padding: 14px 14px 8px;
@@ -1360,13 +1380,24 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
   .modal::before { display: none; }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 540px) {
   header { padding: 0 8px; gap: 6px; }
   .brand { display: none; }
   .brand-mark { display: grid; }
+  .setlist-menu { left: -44px; max-width: calc(100vw - 32px); }
+  .search-wrap:focus-within { position: absolute; left: 60px; right: 8px; z-index: 4; }
   .setlist-switcher-btn { max-width: 110px; font-size: .74rem; }
   .search-wrap input { padding-left: 32px; padding-right: 10px; }
   .icon-search { left: 10px; }
+}
+
+@media (max-width: 429px) {
+  .brand-mark { display: none; }
+}
+@media (max-width: 355px) {
+  .setlist-switcher-btn { max-width: 88px; }
+  .setlist-switcher-btn svg:first-child { display: none; }
+  .header-right { gap: 0; }
 }
 
 /* Focus visible */
@@ -1688,6 +1719,17 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
   <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
   <aside class="sidebar" id="sidebar">
+    <div class="library-tools">
+      <nav class="library-tabs" aria-label="Library">
+        <a id="band-link" href="?library=band">Band</a>
+        <a id="personal-link" href="?library=personal">Personal</a>
+      </nav>
+      <div id="library-note"></div>
+      <div class="library-filter">
+        <select id="category" aria-label="Filter by category"></select>
+        <button id="favorites" class="star" aria-label="Favorites only" title="Favorites only" aria-pressed="false">☆</button>
+      </div>
+    </div>
     <div class="sidebar-section-head">
       <span id="active-setlist-label">All Songs</span>
       <span class="count" id="songs-count">0 songs</span>
@@ -1857,6 +1899,10 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
         <input type="text" id="edit-artist" placeholder="e.g. Muse" autocomplete="off"/>
       </div>
       <div class="field">
+        <label for="edit-categories">Categories (comma separated)</label>
+        <input id="edit-categories" placeholder="Japanese, J-Rock, Anime" autocomplete="off"/>
+      </div>
+      <div class="field">
         <label for="edit-key">Original key</label>
         <input type="text" id="edit-key" placeholder="e.g. B" autocomplete="off"/>
       </div>
@@ -2015,10 +2061,6 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
   </div>
 </div>
 
-<!-- Firebase compat SDKs -->
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-
 <script>
 /* ══════════════════════════════════════════════════════════════
    RIFFDECK v1.0 — application logic
@@ -2044,6 +2086,16 @@ const firebaseConfig = {
   appId:             "1:806680795500:web:c1469f06f0bb98876f7b49",
   measurementId:     "G-NTG65E6M59"
 };
+
+// Each page owns one immutable library. Switching creates a fresh document,
+// so even pending imports, Firebase listeners and BPM timers keep their original scope.
+const libraryParams = new URLSearchParams(location.search);
+const personal = libraryParams.get('library') === 'personal';
+const libraryName = personal ? 'Personal' : 'Band';
+const prefsKey = personal ? 'riff.personal.prefs' : 'riff.prefs';
+const personalKey = 'riff.personal.v1';
+const categoryPresets = ['Japanese', 'Korean', 'Indonesian', 'Western'];
+let favoritesOnly = false;
 
 /* ── State ── */
 const state = {
@@ -2161,11 +2213,12 @@ function toast(msg, kind = '') {
   setTimeout(() => el.remove(), 3000);
 }
 function loadPrefs() {
-  try { return JSON.parse(localStorage.getItem('riff.prefs') || '{}'); }
+  try { return JSON.parse(localStorage.getItem(prefsKey) || '{}'); }
   catch { return {}; }
 }
 function savePrefs() {
-  try { localStorage.setItem('riff.prefs', JSON.stringify(state.prefs)); } catch {}
+  try { localStorage.setItem(prefsKey, JSON.stringify(state.prefs)); }
+  catch { toast('Could not save browser preferences', 'err'); }
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -2179,8 +2232,18 @@ function setStatus(online, text) {
 /* ══════════════════════════════════════════════════════════════
    FIREBASE INIT (with localStorage fallback)
 ══════════════════════════════════════════════════════════════ */
-function initFirebase() {
+async function initFirebase() {
+  if (personal) return;
   try {
+    // Keep third-party database scripts out of Personal entirely.
+    await Promise.all(['app', 'database'].map(module => new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.async = false;
+      script.src = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-' + module + '-compat.js';
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Firebase SDK unavailable'));
+      document.head.append(script);
+    })));
     if (!firebaseConfig.apiKey) throw new Error('No API key');
     firebase.initializeApp(firebaseConfig);
     state.db = firebase.database();
@@ -2209,7 +2272,6 @@ function initFirebase() {
         state.activeSetlistId = state._pendingSetlistId;
         state._pendingSetlistId = null;
       }
-      renderSetlistMenu();
       renderAll();
     });
   } catch (err) {
@@ -2219,7 +2281,89 @@ function initFirebase() {
   }
 }
 
+function categoriesOf(values) {
+  const labels = Array.isArray(values) ? values : typeof values === 'string' ? values.split(',') : [];
+  const unique = new Map();
+  for (const item of labels) {
+    if (typeof item !== 'string' || !item.trim()) continue;
+    const name = item.trim();
+    const key = name.toLowerCase();
+    if (!unique.has(key)) unique.set(key, categoryPresets.find(p => p.toLowerCase() === key) || name);
+  }
+  return [...unique.values()];
+}
+
+function personalSnapshot() {
+  return JSON.stringify({ songs: state.library, setlists: state.setlists, japanImported });
+}
+let japanImported = false;
+let lastPersonalSnapshot = null;
+let personalReady = false;
+
+function restorePersonal() {
+  setStatus(false, 'LOCAL ONLY');
+  try {
+    lastPersonalSnapshot = localStorage.getItem(personalKey);
+    const stored = JSON.parse(lastPersonalSnapshot || '{"songs":[],"setlists":[]}');
+    if (!Array.isArray(stored.songs) || !Array.isArray(stored.setlists)) throw new Error();
+    state.library = stored.songs;
+    state.setlists = stored.setlists;
+    japanImported = !!stored.japanImported;
+    personalReady = true;
+  } catch {
+    $('library-note').textContent = 'Cannot read personal storage. Check browser settings before editing.';
+    return;
+  }
+  if (!japanImported) migrateJapan();
+  renderAll();
+}
+
+function migrateJapan() {
+  // GitHub Pages projects under the same origin share storage. Never clear the source.
+  try {
+    const songs = JSON.parse(localStorage.getItem('riffjp.library') || '[]');
+    if (!Array.isArray(songs) || !songs.length) return;
+    const lists = JSON.parse(localStorage.getItem('riffjp.setlists') || '[]');
+    const merged = [...state.library];
+    const ids = new Map();
+    const stars = [];
+    for (const raw of songs) {
+      const song = normalizeSong(raw, '');
+      if (song.error) throw new Error();
+      if (typeof raw.content === 'string') song.content = raw.content;
+      const existing = findExistingSong(song, merged);
+      const favorite = song.favorite;
+      if (!existing) {
+        song.id = uid('jp');
+        delete song.favorite;
+        song.categories = categoriesOf(['Japanese', ...song.categories]);
+        merged.push(song);
+      }
+      const id = existing ? existing.id : song.id;
+      ids.set(String(raw.id), id);
+      if (favorite) stars.push(id);
+    }
+    const importedLists = lists.map(sl => ({
+      id: uid('sl'), name: String(sl.name || 'Japan'),
+      songIds: (sl.songIds || []).map(id => ids.get(String(id))).filter(Boolean)
+    }));
+    const count = merged.length - state.library.length;
+    state.library = merged;
+    state.setlists.push(...importedLists);
+    japanImported = true;
+    if (!persistLocal()) return;
+    if (stars.length) {
+      stars.forEach(id => favorites.add(id));
+      saveFavorites();
+    }
+    toast('Japan → Personal · ' + count + ' songs added', 'ok');
+  } catch {
+    toast('Japan migration incomplete. Check local storage or import a personal backup.', 'err');
+  }
+}
+
 function fallbackLocal() {
+  if (personal) return restorePersonal();
   try {
     const lib = JSON.parse(localStorage.getItem('riff.library') || '[]');
     state.library = Array.isArray(lib) ? lib : [];
@@ -2230,21 +2374,34 @@ function fallbackLocal() {
     state.setlists = [];
   }
   renderAll();
-  renderSetlistMenu();
 }
 
 function persistLocal() {
+  if (personal) {
+    try {
+      if (!personalReady || localStorage.getItem(personalKey) !== lastPersonalSnapshot) throw new Error();
+      const next = personalSnapshot();
+      localStorage.setItem(personalKey, next);
+      lastPersonalSnapshot = next;
+    } catch {
+      $('library-note').textContent = 'Changes not saved. Check storage or another tab. Export before reloading.';
+      toast('Changes not saved. Export your songs before reloading.', 'err');
+      return false;
+    }
+    return true;
+  }
   try {
     localStorage.setItem('riff.library', JSON.stringify(state.library));
     localStorage.setItem('riff.setlists', JSON.stringify(state.setlists));
   } catch {}
+  return true;
 }
 
 function saveSong(song, silent) {
   song.id = String(song.id);
   const idx = state.library.findIndex((s) => s.id === song.id);
   if (idx > -1) state.library[idx] = song; else state.library.push(song);
-  persistLocal();
+  if (!persistLocal()) return false;
   if (state.db) {
     return state.db.ref('setlist/' + song.id).set(song)
       .then(() => { if (!silent) toast('Saved', 'ok'); })
@@ -2263,7 +2420,8 @@ function deleteSong(id) {
     }
   });
   state.library = state.library.filter((s) => s.id !== id);
-  persistLocal();
+  if (favorites.delete(id)) saveFavorites();
+  if (!persistLocal()) return false;
   if (state.db) {
     return state.db.ref('setlist/' + id).remove()
       .then(() => toast('Track deleted'))
@@ -2277,13 +2435,12 @@ function saveSetlist(sl, silent) {
   sl.updatedAt = Date.now();
   const idx = state.setlists.findIndex((s) => s.id === sl.id);
   if (idx > -1) state.setlists[idx] = sl; else state.setlists.push(sl);
-  persistLocal();
+  if (!persistLocal()) return false;
   if (state.db) {
     return state.db.ref('setlists/' + sl.id).set(sl)
       .then(() => { if (!silent) toast('Setlist saved', 'ok'); })
       .catch(() => toast('Saved setlist locally — offline?', 'warn'));
   }
-  renderSetlistMenu();
   renderAll();
   if (!silent) toast('Setlist saved', 'ok');
 }
@@ -2294,8 +2451,7 @@ function deleteSetlist(id) {
   }
   state.setlists = state.setlists.filter((s) => s.id !== id);
   if (state.activeSetlistId === id) state.activeSetlistId = 'all';
-  persistLocal();
-  renderSetlistMenu();
+  if (!persistLocal()) return;
   renderAll();
   toast('Setlist deleted');
 }
@@ -2311,6 +2467,13 @@ function getActiveSetlist() {
 }
 
 function getActiveSongs() {
+  const category = $('category').value;
+  return setlistSongs().filter(song =>
+    (!favoritesOnly || favorites.has(song.id)) &&
+    (!category || categoriesOf(song.categories).some(c => c.toLowerCase() === category)));
+}
+
+function setlistSongs() {
   const sl = getActiveSetlist();
   if (!sl) return [];
   if (sl.id === 'all') {
@@ -2327,7 +2490,7 @@ function getActiveSongs() {
 ══════════════════════════════════════════════════════════════ */
 function renderSetlistMenu() {
   const sl = getActiveSetlist();
-  dom.switcherName.textContent = sl ? sl.name : 'All Songs';
+  dom.switcherName.textContent = (personal ? 'Local · ' : '') + (sl ? sl.name : 'All Songs');
   dom.switcherCount.textContent = sl ? sl.songIds.length : 0;
 
   const items = [];
@@ -2353,12 +2516,11 @@ function renderSetlistMenu() {
     el.addEventListener('click', () => {
       state.activeSetlistId = el.dataset.id;
       closeSetlistMenu();
-      renderSetlistMenu();
       renderAll();
       // First song in new setlist
       const songs = getActiveSongs();
       if (songs.length) loadSong(songs[0].id);
-      else clearStage();
+      else { stopScroll(); stopMetronome(); clearStage(); }
     });
   });
   dom.switcherMenu.querySelectorAll('.setlist-menu-action').forEach((el) => {
@@ -2395,13 +2557,38 @@ document.addEventListener('click', (e) => {
 /* ══════════════════════════════════════════════════════════════
    SIDEBAR (song list)
 ══════════════════════════════════════════════════════════════ */
+const favorites = new Set(Array.isArray(state.prefs.favorites) ? state.prefs.favorites : []);
+function saveFavorites() {
+  state.prefs.favorites = [...favorites];
+  savePrefs();
+}
+function paintStar(button, active) {
+  button.setAttribute('aria-pressed', String(active));
+  button.textContent = active ? '★' : '☆';
+}
+function updateCategories() {
+  const select = $('category');
+  const selected = select.value;
+  const labels = categoriesOf([...categoryPresets, ...state.library.flatMap(s => categoriesOf(s.categories))]);
+  select.replaceChildren(new Option('All categories', ''), ...labels.map(c => new Option(c, c.toLowerCase())));
+  select.value = labels.some(c => c.toLowerCase() === selected) ? selected : '';
+}
+$('category').addEventListener('change', renderAll);
+$('favorites').addEventListener('click', () => {
+  favoritesOnly = !favoritesOnly;
+  paintStar($('favorites'), favoritesOnly);
+  renderAll();
+});
+
 function renderAll() {
-  renderSongList();
+  updateCategories();
+  renderSetlistMenu();
+  renderSongList(dom.search.value);
   // If current song no longer in active setlist, load first available
   const songs = getActiveSongs();
   if (state.currentSongId && !songs.find((s) => s.id === state.currentSongId)) {
     if (songs.length) loadSong(songs[0].id);
-    else clearStage();
+    else { stopScroll(); stopMetronome(); clearStage(); }
   } else if (!state.currentSongId && songs.length) {
     loadSong(songs[0].id);
   }
@@ -2414,17 +2601,22 @@ function renderSongList(filter = '') {
     ? songs.filter((s) => (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q))
     : songs;
 
+  const filtered = favoritesOnly || $('category').value;
   dom.songsCount.textContent = `${songs.length} song${songs.length === 1 ? '' : 's'}`;
 
   if (!visible.length) {
+    const hint = filtered ? 'Try another category or turn off Favorites.'
+      : q ? 'Try a different search term.'
+      : personal ? 'Add a song or use Bulk import for a personal backup.'
+      : 'Click "New song" to add your first chart.';
     dom.songList.innerHTML = `<div class="empty-list">
-      <strong>${songs.length === 0 ? 'No songs yet' : 'No matches'}</strong>
-      ${songs.length === 0 ? 'Click "New song" to add your first chart.' : 'Try a different search term.'}
+      <strong>${!songs.length && !filtered ? 'No songs yet' : 'No matches'}</strong>
+      ${hint}
     </div>`;
     return;
   }
 
-  const isCustom = state.activeSetlistId !== 'all';
+  const isCustom = state.activeSetlistId !== 'all' && !favoritesOnly && !$('category').value;
   dom.songList.innerHTML = '';
   visible.forEach((song, i) => {
     const row = document.createElement('div');
@@ -2444,6 +2636,19 @@ function renderSongList(filter = '') {
       </div>
       ${isCustom && !q ? '<span class="song-drag" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>' : ''}
     `;
+    const star = document.createElement('button');
+    star.className = 'star';
+    star.setAttribute('aria-label', 'Favorite ' + song.title);
+    paintStar(star, favorites.has(song.id));
+    star.addEventListener('click', e => {
+      e.stopPropagation();
+      if (favorites.has(song.id)) favorites.delete(song.id);
+      else favorites.add(song.id);
+      saveFavorites();
+      if (favoritesOnly) renderAll();
+      else paintStar(star, favorites.has(song.id));
+    });
+    row.querySelector('.song-info').after(star);
     row.addEventListener('click', () => {
       loadSong(song.id);
       if (window.innerWidth <= 900) closeSidebar();
@@ -2588,6 +2793,7 @@ function clearStage() {
   dom.uiBpm.textContent    = '—';
   dom.uiTrans.textContent  = '±0';
   dom.uiVideo.src = '';
+  dom.uiTabs.replaceChildren();
   dom.uiTabs.hidden = true;
   dom.emptyStage.style.display = 'flex';
 }
@@ -3064,7 +3270,8 @@ dom.search.addEventListener('input', () => renderSongList(dom.search.value));
 function openSongEditor(id) {
   const editing = !!id;
   const song = editing ? state.library.find((s) => s.id === id) : null;
-  dom.editorTitle.textContent = editing ? 'Edit song' : 'New song';
+  dom.editorTitle.textContent = (editing ? 'Edit song' : 'New song') + ' · ' + libraryName;
+  $('edit-categories').value = song ? categoriesOf(song.categories).join(', ') : ($('category').value ? $('category').selectedOptions[0].text : '');
   dom.editorDelete.hidden = !editing;
 
   dom.editId.value       = song ? song.id : '';
@@ -3098,6 +3305,7 @@ dom.editorSave.addEventListener('click', () => {
   const song = {
     id,
     title,
+    categories: categoriesOf($('edit-categories').value),
     artist:     dom.editArtist.value.trim(),
     key:        dom.editKey.value.trim(),
     bpm:        parseInt(dom.editBpm.value, 10) || 0,
@@ -3106,7 +3314,7 @@ dom.editorSave.addEventListener('click', () => {
     content:    dom.editContent.value,
     updatedAt:  Date.now(),
   };
-  saveSong(song);
+  if (saveSong(song) === false) return;
   closeSongEditor();
   // Auto-add to current setlist if not "all"
   if (state.activeSetlistId !== 'all') {
@@ -3116,16 +3324,20 @@ dom.editorSave.addEventListener('click', () => {
       saveSetlist(sl, true);
     }
   }
-  state.currentSongId = id;
-  // Wait a tick for state.library to be updated by Firebase (or local save)
-  setTimeout(() => loadSong(id), 50);
+  if (!getActiveSongs().some(s => s.id === id)) {
+    $('category').value = '';
+    favoritesOnly = false;
+    paintStar($('favorites'), false);
+  }
+  updateCategories();
+  loadSong(id);
 });
 
 dom.editorDelete.addEventListener('click', () => {
   const id = dom.editId.value;
   if (!id) return;
   if (!confirm('Delete this track from your library?')) return;
-  deleteSong(id);
+  if (deleteSong(id) === false) return;
   closeSongEditor();
 });
 
@@ -3270,6 +3482,8 @@ function normalizeSong(raw, fallbackTitle) {
   return {
     id: (id && !FIREBASE_BAD_KEY.test(id)) ? id : '',
     title,
+    categories: categoriesOf(raw.categories),
+    favorite: raw.favorite === true,
     artist:    String(pickField(raw, IMPORT_ALIASES.artist) || '').trim(),
     key:       String(pickField(raw, IMPORT_ALIASES.key) || '').trim(),
     bpm:       normalizeBpm(pickField(raw, IMPORT_ALIASES.bpm)),
@@ -3294,7 +3508,12 @@ async function readImportFiles(fileList) {
     try {
       if (isJson) {
         const data = JSON.parse(await f.text());
-        raws = extractSongArray(data);
+        if (!personal && (data?.scope === 'personal' || data?.personalSongs)) {
+          batch.items.push({ status: 'err', title: f.name, note: 'Personal only. Switch libraries first.' });
+          batch.errCount++;
+          continue;
+        }
+        raws = personal && Array.isArray(data?.personalSongs) ? data.personalSongs : extractSongArray(data);
         if (!raws) {
           batch.items.push({ status: 'err', title: f.name, note: 'No songs found in this file' });
           batch.errCount++;
@@ -3324,7 +3543,13 @@ async function readImportFiles(fileList) {
     }
 
     for (const raw of raws) {
+      if (!personal && raw?.scope === 'personal') {
+        batch.items.push({ status: 'err', title: f.name, note: 'Personal only' });
+        batch.errCount++;
+        continue;
+      }
       const song = normalizeSong(raw, fallbackTitle);
+      if (personal && raw?.scope === 'personal' && typeof raw.content === 'string') song.content = raw.content;
       if (song.error) {
         batch.items.push({ status: 'err', title: song.title || '(untitled)', note: song.error });
         batch.errCount++;
@@ -3418,6 +3643,8 @@ function populateImportTargets() {
 }
 
 function openImportModal() {
+  dom.importTitle.textContent = 'Bulk import · ' + libraryName;
+  dom.importExport.textContent = personal ? 'Export personal songs' : 'Export library';
   importBatch = null;
   dom.importFile.value = '';
   dom.importDupes.value = 'skip';
@@ -3456,13 +3683,16 @@ async function commitImport() {
   const now = Date.now();
   // Two imported files can land on the same id (the same song in two files, or
   // an overwrite of a library song). One row per id — the last one wins.
+  const previous = new Map(state.library.map(song => [song.id, song]));
   const merged = new Map();
   picked.forEach((it) => {
     const src = it.song;
     const id = src.id || uid('s');
+    const categories = src.categories.length ? src.categories : categoriesOf(previous.get(id)?.categories);
     merged.set(id, {
       id,
       title: src.title,
+      ...(categories.length ? { categories } : {}),
       artist: src.artist,
       key: src.key,
       bpm: src.bpm,
@@ -3493,10 +3723,20 @@ async function commitImport() {
     return;
   }
 
+  const libraryBeforeImport = state.library;
   const byId = new Map(state.library.map((s) => [s.id, s]));
   songs.forEach((s) => byId.set(s.id, s));
   state.library = [...byId.values()];
-  persistLocal();
+  if (!persistLocal()) {
+    state.library = libraryBeforeImport;
+    renderImportPreview();
+    return;
+  }
+  // Never upload favorite flags into a shared song record.
+  if (picked.some(it => it.song.favorite)) {
+    picked.forEach(it => { if (it.song.favorite) favorites.add(it.song.id); });
+    saveFavorites();
+  }
   renderAll();
 
   if (target !== 'library') {
@@ -3509,8 +3749,12 @@ async function commitImport() {
     if (sl) {
       const ids = [...songs.map((s) => s.id), ...kept.map((it) => it.song.id)].filter(Boolean);
       sl.songIds = [...new Set([...(sl.songIds || []), ...ids])];
-      saveSetlist(sl, true);
-      if (target === '__new__') { state.activeSetlistId = sl.id; renderSetlistMenu(); }
+      if (saveSetlist(sl, true) === false) {
+        closeImportModal();
+        toast('Songs saved, but the setlist was not saved.', 'err');
+        return;
+      }
+      if (target === '__new__') { state.activeSetlistId = sl.id; renderAll(); }
     }
   }
 
@@ -3534,7 +3778,11 @@ function downloadJson(filename, data) {
 function exportLibrary() {
   if (!state.library.length) { toast('Library is empty', 'err'); return; }
   const d = new Date().toISOString().slice(0, 10);
-  downloadJson('riffdeck-library-' + d + '.json', { songs: state.library });
+  if (personal) {
+    downloadJson('riffdeck-personal-' + d + '.json', {
+      scope: 'personal', personalSongs: state.library.map(song => ({ ...song, scope: 'personal', favorite: favorites.has(song.id) }))
+    });
+  } else downloadJson('riffdeck-library-' + d + '.json', { songs: state.library });
   toast('Exported ' + state.library.length + ' songs', 'ok');
 }
 
@@ -3655,10 +3903,9 @@ dom.setlistSave.addEventListener('click', () => {
   selected.forEach((sid) => { if (!newOrder.includes(sid)) newOrder.push(sid); });
 
   const sl = { id, name, songIds: newOrder, updatedAt: Date.now() };
-  saveSetlist(sl);
+  if (saveSetlist(sl) === false) return;
   state.activeSetlistId = id;
   closeSetlistEditor();
-  renderSetlistMenu();
   renderAll();
 });
 
@@ -3783,6 +4030,7 @@ function hideModal(el) { el.classList.remove('active'); }
    SHARE LINK
 ══════════════════════════════════════════════════════════════ */
 dom.btnShare.addEventListener('click', async () => {
+  if (personal) return;
   const sl = getActiveSetlist();
   if (!sl) return;
   const url = new URL(window.location.href);
@@ -3827,7 +4075,7 @@ function onKey(e) {
     return;
   }
 
-  if (inField) return;
+  if (inField || document.body.inert) return;
 
   // ? — show shortcuts
   if (e.key === '?' || (e.shiftKey && e.key === '/')) { e.preventDefault(); openShortcuts(); return; }
@@ -3919,9 +4167,14 @@ document.addEventListener('visibilitychange', () => {
 /* ══════════════════════════════════════════════════════════════
    BOOT
 ══════════════════════════════════════════════════════════════ */
-applyShareLinkOnLoad();
+$(personal ? 'personal-link' : 'band-link').setAttribute('aria-current', 'page');
+$('library-note').textContent = personal ? 'Only in this browser · No band sync' : 'Shared with your band';
+if (!personal) applyShareLinkOnLoad();
 fallbackLocal();
-initFirebase();
+if (!personal) {
+  document.body.inert = true;
+  initFirebase().finally(() => { document.body.inert = false; });
+}
 updateBottomPadding();
 // Mobile-only first-run hint pointing at the hamburger menu
 setTimeout(maybeShowMenuTip, 700);

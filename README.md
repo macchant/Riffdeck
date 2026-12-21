@@ -41,6 +41,18 @@ RiffDeck is the app I wished existed: **a fast, offline-first chord chart that a
 - **Print mode** — clean black-on-white serif chart, strips all UI chrome. Letter / A4 portrait optimized.
 - **YouTube reference panel** — drop in a YT ID and the video sits next to the chart.
 
+### Band and Personal libraries
+
+Choose **Band** or **Personal** in the sidebar. On phones, open the menu first.
+
+- **Band** uses the existing Firebase library, shared setlists and offline cache. The regular app URL and shared setlist links open Band.
+- **Personal** keeps songs and setlists in this browser profile on this site. It does not initialize Firebase. Bookmark [Personal](https://macchant.github.io/Riffdeck/?library=personal) to open it directly.
+- Edit a song to enter comma-separated categories such as `Japanese, J-Rock, Anime`. Choose a category in the sidebar and use the star next to a song to mark it as a favorite. The star beside the category filter shows only favorites. Favorites are local to each library and browser. Categories on Band songs are shared.
+- On opening Personal, RiffDeck copies the Japan library and setlists once if they exist in the same browser profile and origin. It keeps the original data intact, tags new songs as Japanese and remaps setlist references. Existing matching songs are kept.
+- To transfer songs across browsers, use **Personal → Bulk import → Export personal songs**. Import the file in Personal on the other browser. Band rejects these marked backups. Song exports include categories and personal favorites, but omit setlists.
+
+Browser storage is accessible to anyone using that profile and to scripts on the same origin. Clearing site data removes local songs. Keep backups outside the public repository.
+
 ### 👥 Band sync
 - **Real-time Firebase Realtime Database** — edit on one device, instantly visible on another.
 - **Setlist share-links** — `?s=<setlistId>` opens the same set on bandmates' phones.
@@ -198,6 +210,8 @@ The virtual `"all"` setlist is computed client-side and contains every song in t
 ## 📜 Changelog
 
 ### Unreleased
+
+- Separate Personal songs and setlists from Band sync, migrate local Japan data and filter songs by category or favorites.
 - **Light theme legibility pass** — secondary text was set in gray-400 on light surfaces (~2:1 contrast, effectively unreadable for the small labels: drop-zone hint, stat labels, artist lines, form hints). Fixed by darkening the muted text ramp (`--fg-3` → `#4b5563`, `--fg-4` → `#5b6472`), darkening the amber "duplicate" stat colour, giving the drop zone a visible dashed edge, and fixing the track-pill values that were hard-coded to white (invisible on light pills). Every light-theme text now passes WCAG AA (≥ 4.5:1); the dark theme is untouched.
 - **Bulk import / export** — a "Bulk import" button in the sidebar takes many songs at once: a `.json` library, or a batch of ChordPro `.pro` / `.chopro` / `.txt` files. Duplicate preview (new / duplicate / skipped), skip-or-overwrite policy, target library or setlist, plus **Export library** and a **JSON template** download. Imports are additive — nothing already in your library is ever removed.
 
