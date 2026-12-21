@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /riffdeckPersonal/{uid} {
+      function owner() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'google.com'
+          && request.auth.token.email_verified == true;
+      }
+      function valid(next) {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['payload','revision','updatedAt'])
+          && d.payload is string && d.payload.size() > 0 && d.payload.size() <= 900000
+          && d.revision is int && d.revision == next
+          && d.updatedAt == request.time;
+      }
+      allow get: if owner();
+      allow create: if owner() && valid(1);
+      allow update: if owner() && valid(resource.data.revision + 1);
+      allow list, delete: if false;
+    }
+  }
+}

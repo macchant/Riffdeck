@@ -1420,6 +1420,22 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
   .header-right { gap: 0; }
 }
 
+#backup-open[hidden], #backups [hidden] { display: none; }
+#backups {
+  margin: auto; padding: 20px; width: min(440px, 94vw); max-height: 90dvh;
+  border: 1px solid var(--line-2); border-radius: var(--r-xl);
+  background: var(--bg-1); color: var(--fg-0); box-shadow: var(--sh-3);
+}
+#backups::backdrop { background: rgba(0,0,0,.68); }
+#backups h2 { font-size: 1.1rem; margin-right: auto; }
+#backups h3 { font-size: .87rem; margin: 16px 0 6px; }
+#backups p { color: var(--fg-2); font-size: .81rem; line-height: 1.5; margin: 8px 0; overflow-wrap: anywhere; }
+.backup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#backups select { width: 100%; margin-bottom: 8px; }
+#backups button { min-height: 40px; }
+#backups #cloud-state { color: var(--fg-1); }
+@media print { #backups { display:none !important; } }
+
 /* Focus visible */
 :focus-visible {
   outline: 2px solid var(--acc);
@@ -1745,6 +1761,7 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
         <a id="personal-link" href="?library=personal">Personal</a>
       </nav>
       <div id="library-note"></div>
+      <button class="btn-ghost" id="backup-open" hidden>Backups &amp; sync</button>
       <div class="library-filter">
         <select id="category" aria-label="Filter by category"></select>
         <button id="favorites" class="star" aria-label="Favorites only" title="Favorites only" aria-pressed="false">☆</button>
@@ -1975,6 +1992,33 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
 </div>
 
 <!-- ══════════════════════════════════════ BULK IMPORT ══════════════════════════════════════ -->
+<dialog id="backups" aria-labelledby="backup-title">
+  <div class="backup-actions">
+    <h2 id="backup-title">Personal backups</h2>
+    <button id="backup-close" class="btn-ghost">Close</button>
+  </div>
+  <p>Includes songs, setlists and favorites. Keep a file outside this browser before clearing site data.</p>
+  <div class="backup-actions">
+    <button class="btn-primary" id="backup-download">Download backup</button>
+    <button class="btn-ghost" id="backup-upload">Restore file</button>
+    <input hidden id="backup-file" type="file" accept=".json,application/json"/>
+  </div>
+  <h3>On this device</h3>
+  <p id="backup-status" role="status">Checking local history…</p>
+  <div class="field"><select id="backup-list" aria-label="Saved versions"></select></div>
+  <button class="btn-ghost" id="backup-restore">Restore selected version</button>
+  <h3>Private cloud</h3>
+  <p id="cloud-state" role="status"></p>
+  <p>Google sign-in is optional. Sync only on your own devices. Signing out leaves the local copy on this browser.</p>
+  <div class="backup-actions">
+    <button id="cloud-login" class="btn-primary" hidden>Sign in with Google</button>
+    <button id="cloud-upload" class="btn-primary" hidden>Use this device</button>
+    <button id="cloud-download" class="btn-ghost" hidden>Use cloud copy</button>
+    <button id="cloud-refresh" class="btn-ghost" hidden>Check cloud</button>
+    <button id="cloud-logout" class="btn-ghost" hidden>Disconnect</button>
+  </div>
+</dialog>
+
 <div class="modal-overlay" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
   <div class="modal">
     <div class="modal-head">
@@ -2421,6 +2465,7 @@ function persistLocal() {
       const next = personalSnapshot();
       localStorage.setItem(personalKey, next);
       lastPersonalSnapshot = next;
+      window.personalChanged?.();
     } catch {
       $('library-note').textContent = 'Changes not saved. Check storage or another tab. Export before reloading.';
       toast('Changes not saved. Export your songs before reloading.', 'err');
@@ -2599,6 +2644,7 @@ const favorites = new Set(Array.isArray(state.prefs.favorites) ? state.prefs.fav
 function saveFavorites() {
   state.prefs.favorites = [...favorites];
   savePrefs();
+  if (personal) window.personalChanged?.();
 }
 function paintStar(button, active) {
   button.setAttribute('aria-pressed', String(active));
@@ -4310,6 +4356,7 @@ function applyShareLinkOnLoad() {
    KEYBOARD SHORTCUTS
 ══════════════════════════════════════════════════════════════ */
 function onKey(e) {
+  if ($('backups').open) return;
   // Ignore when typing in form fields
   const tag = (e.target && e.target.tagName) || '';
   const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
@@ -4428,7 +4475,12 @@ $(personal ? 'personal-link' : 'band-link').setAttribute('aria-current', 'page')
 $('library-note').textContent = personal ? 'Only in this browser · No band sync' : 'Shared with your band';
 if (!personal) applyShareLinkOnLoad();
 fallbackLocal();
-if (!personal) {
+if (personal) {
+  const backups = document.createElement('script');
+  backups.src = './personal-sync.js';
+  backups.onerror = () => { $('library-note').textContent = 'Local only · Backup tools unavailable. Use Bulk import to export songs.'; };
+  document.head.append(backups);
+} else {
   document.body.inert = true;
   initFirebase().finally(() => { document.body.inert = false; });
 }

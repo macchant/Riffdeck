@@ -46,12 +46,25 @@ RiffDeck is the app I wished existed: **a fast, offline-first chord chart that a
 Choose **Band** or **Personal** in the sidebar. On phones, open the menu first.
 
 - **Band** uses the existing Firebase library, shared setlists and offline cache. The regular app URL and shared setlist links open Band.
-- **Personal** keeps songs and setlists in this browser profile on this site. It does not initialize Firebase. Bookmark [Personal](https://macchant.github.io/Riffdeck/?library=personal) to open it directly.
+- **Personal** keeps songs and setlists in this browser profile on this site. It never connects to the Band database. Bookmark [Personal](https://macchant.github.io/Riffdeck/?library=personal) to open it directly.
 - Edit a song to enter comma-separated categories such as `Japanese, J-Rock, Anime`. Choose a category in the sidebar and use the star next to a song to mark it as a favorite. The star beside the category filter shows only favorites. Favorites are local to each library and browser. Categories on Band songs are shared.
 - On opening Personal, RiffDeck copies the Japan library and setlists once if they exist in the same browser profile and origin. It keeps the original data intact, tags new songs as Japanese and remaps setlist references. Existing matching songs are kept.
 - To transfer songs across browsers, use **Personal → Bulk import → Export personal songs**. Import the file in Personal on the other browser. Band rejects these marked backups. Song exports include categories and personal favorites, but omit setlists.
 
 Browser storage is accessible to anyone using that profile and to scripts on the same origin. Clearing site data removes local songs. Keep backups outside the public repository.
+
+### Personal backups and sync
+
+Open **Personal → Backups & sync**. The last eight saved versions are kept in IndexedDB on this device. **Download backup** saves a file including songs, setlists and favorites. **Restore file** or **Restore selected version** replaces the Personal library after confirmation. To merge just the songs, use Bulk import. Keep a downloaded copy on another device in case browser data is cleared.
+
+Cloud sync is gated by the site operator. Local backup and restore work without login. On a configured site, sign in with Google and compare copies before enabling sync. **Use this device** uploads your local library. **Use cloud copy** replaces this device's Personal library. While connected, edits upload automatically. Changes from another device pause sync so you can choose which version to keep. Reconnect after a reload. Closing the page during a pending upload may leave only the local version updated. The cloud snapshot limit is 900 KB. Disconnecting leaves the local library and backup history on this device.
+
+#### Operator setup
+
+1. Keep `cloudEnabled` off in `personal-sync.js` until permissions are verified. Use the Firebase project configured in the app. Enable Google sign-in, authorize the hosting domain and configure Cloud Firestore in Native mode.
+2. Review existing Firestore rules before deployment. Merge the owner-only match from `firestore.rules` into any existing policy, preserving unrelated protections. An overlapping permissive rule would also grant access. Never publish the sample policy over unrelated collections.
+3. Run `tools/test-private-rules.cjs` and `tools/test-cloud-sync.cjs` against a local Firestore emulator on port 8188 with project ID `demo-riffdeck`. Tests use synthetic records, Playwright, Firebase JS 11.10.0 and rules-unit-testing 4.0.1. Run `tools/test-personal-sync.cjs` for local-only behavior.
+4. Deploy only reviewed Firestore rules. Confirm the production rules, provider and domain before enabling the flag and publishing. No Band Realtime Database rules changes are required.
 
 ### Japanese and Korean lyrics
 
@@ -240,6 +253,8 @@ The virtual `"all"` setlist is computed client-side and contains every song in t
 ## 📜 Changelog
 
 ### Unreleased
+
+- Added eight-version Personal backup history, full JSON restore and optional Google account sync with Firestore ownership checks.
 
 - Protected unsaved edits when dismissing the song editor and kept keyboard shortcuts inactive inside dialogs.
 - Added YouTube URL support, preserved video IDs during chart-only reimports and improved low-speed scrolling.
