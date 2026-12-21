@@ -4,7 +4,7 @@
  *   - Static assets (manifest, icons): cache-first
  *   - Firebase / YouTube / fonts: passthrough (network-only)
  */
-const CACHE = 'riffdeck-v2.0';
+const CACHE = 'riffdeck-v2.1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -30,7 +30,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => ['riffdeck-v1.8','riffdeck-v1.9'].includes(k)).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => ['riffdeck-v1.8','riffdeck-v1.9','riffdeck-v2.0'].includes(k)).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });

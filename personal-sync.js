@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   if (!personal) return;
-  const cloudEnabled = false; // Enable only after deploying and verifying owner-only rules.
+  const cloudEnabled = true; // Enable only after deploying and verifying owner-only rules.
   const dialog = $('backups');
   const list = $('backup-list');
   const historyLimit = 8;
