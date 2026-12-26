@@ -57,8 +57,8 @@ const assert = require('node:assert/strict');
       });
       assert.deepEqual(metrics,[true,true,true]);
       for(const [theme,idle,playing] of [
-        ['dark','rgb(164, 112, 255)','rgb(255, 196, 71)'],
-        ['light','rgb(109, 40, 217)','rgb(173, 64, 0)']
+        ['dark','rgb(255, 196, 71)','rgb(237, 98, 38)'],
+        ['light','rgb(153, 80, 0)','rgb(0, 103, 71)']
       ]) {
         const colors=await page.evaluate(theme=>{
           setTheme(theme);
