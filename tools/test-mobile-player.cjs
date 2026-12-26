@@ -35,6 +35,33 @@ const { chromium } = require('playwright');
     await load();
     await p.waitForTimeout(750);
     assert.equal(await p.isVisible('#player-tip'),false);
+    for (const width of [320,360,390,430,620]) {
+      await p.setViewportSize({width,height:760});
+      const header=await p.evaluate(()=>{
+        const box=s=>document.querySelector(s).getBoundingClientRect();
+        const left=box('#menu-toggle'),right=box('#tools-toggle');
+        return [box('body>header').height,box('.brand').width>0,box('.brand-mark').width>0,
+          left.top===right.top,right.width,right.height,box('#search-toggle').right<=right.left,
+          box('#setlist-switcher-btn').right<=box('#search-toggle').left+1];
+      });
+      assert.deepEqual(header,[56,true,width>364,true,44,44,true,true]);
+    }
+    await p.setViewportSize({width:390,height:844});
+    await tap('#search-toggle');
+    assert(await p.isVisible('.sidebar.open'));
+    assert.equal(await p.evaluate(()=>document.activeElement.id),'search-input');
+    await p.fill('#search-input','long song');
+    await tap('.song-row:first-child');
+    assert.equal(await p.isVisible('#search-input'),false);
+    assert.equal(await p.inputValue('#search-input'),'');
+    await tap('#tools-toggle');
+    assert.equal(await p.locator('#app-tools button:visible').count(),3);
+    assert.equal(await p.isVisible('#btn-share'),false);
+    await p.keyboard.press('Escape');
+    assert.equal(await p.isVisible('#app-tools'),false);
+    await tap('#tools-toggle');
+    await tap('#btn-theme');
+    assert.equal(await p.isVisible('#app-tools'),false);
     await tap('#btn-more-ctrls');
     await tap('#btn-trans-up');
     assert.equal(await p.textContent('#ui-trans'),'+1');
