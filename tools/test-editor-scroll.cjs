@@ -56,6 +56,22 @@ const assert = require('node:assert/strict');
         return [play.right <= innerWidth, play.left>=0, dom.btnScrollPlay.scrollHeight<=dom.btnScrollPlay.clientHeight+1];
       });
       assert.deepEqual(metrics,[true,true,true]);
+      for(const [theme,idle,playing] of [
+        ['dark','rgb(164, 112, 255)','rgb(255, 196, 71)'],
+        ['light','rgb(109, 40, 217)','rgb(173, 64, 0)']
+      ]) {
+        const colors=await page.evaluate(theme=>{
+          setTheme(theme);
+          const chordColor=selector=>getComputedStyle(dom.uiTabs.querySelector(selector)).color;
+          const result=[chordColor('.syl-chord')];
+          startScroll();
+          result.push(chordColor('.reading-active .syl-chord'),chordColor('.line:not(.reading-active) .syl-chord'));
+          stopScroll();
+          markPosition();
+          return [...result,chordColor('.syl-chord'),dom.uiTabs.querySelectorAll('.reading-active').length];
+        },theme);
+        assert.deepEqual(colors,[idle,playing,idle,idle,0]);
+      }
     }
     await page.click('#btn-scroll-play');
     await page.waitForFunction(()=>dom.tabPanel.scrollTop >= 10);

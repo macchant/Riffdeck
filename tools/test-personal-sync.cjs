@@ -51,6 +51,8 @@ const fs = require('node:fs');
     await page.locator('#backup-open').waitFor();
     assert.deepEqual(await page.evaluate(()=>[currentSong().title,currentSong().youtube_id,favorites.has('p'),state.setlists[0].songIds[0],state.db]),['Local song','abcdefghijk',true,'p',null]);
     await page.click('#backup-open');
+    // Let history finish updating the shared status before testing file rejection.
+    await page.waitForSelector('#backup-list option',{state:'attached'});
     await page.setInputFiles('#backup-file',{name:'band.json',mimeType:'application/json',buffer:Buffer.from('{"songs":[]}')});
     await page.waitForFunction(()=>document.getElementById('backup-status').textContent.includes('failed'));
     assert.equal(await page.evaluate(()=>state.library.length),1);

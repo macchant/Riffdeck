@@ -115,7 +115,6 @@
 
 [data-theme="light"] .syl-chord {
   text-shadow: none !important;
-  color: #000000 !important;
   font-weight: 900 !important;   /* Extra bold chords */
   letter-spacing: 0.02em;
   font-size: 0.9em !important;   /* Slightly larger for visibility */
@@ -1693,6 +1692,7 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
   --bg-4:#404047; --line:#303035; --line-2:#47474f;
   --fg-0:#fff; --fg-1:#f5f5f4; --fg-2:#c9c9d0; --fg-3:#b9b9c2; --fg-4:#aaaab4;
   --acc:#b89aff; --acc-2:#7037db; --acc-3:#ffc447;
+  --chart-chord:#a470ff; --chart-playing:var(--acc-3);
   --acc-bg:#292338; --acc-bd:#5b487e;
   --font-ui:'Segoe UI',system-ui,sans-serif;
   --font-mono:Consolas,'JetBrains Mono',monospace;
@@ -1707,22 +1707,21 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
 :root:not([data-theme=light]) .track-pill .label{color:var(--fg-2);opacity:1}
 :root:not([data-theme=light]) .chart .syl-chord{
   font:700 1.02em/1.28 var(--font-mono);
-  color:var(--fg-1); text-shadow:none;
 }
 :root:not([data-theme=light]) .chart .reading{color:#c9c9ce}
-:root:not([data-theme=light]) .chart .degree{color:var(--acc);font-size:.74em}
+:root:not([data-theme=light]) .chart .degree{font-size:.74em}
 :root:not([data-theme=light]) .chart .section{color:var(--fg-2);letter-spacing:.16em}
-:root:not([data-theme=light]) .chart .reading-active .syl-chord,
-:root:not([data-theme=light]) .chart .reading-active.lyric-only{color:var(--acc-3)}
-:root:not([data-theme=light]) .chart .reading-active .syl-chord:not(:empty)::after{
+:root[data-theme=light]{--chart-chord:var(--acc);--chart-playing:#ad4000}
+.chart .reading-active{--chart-chord:var(--chart-playing)}
+.chart .reading-active.lyric-only{color:var(--chart-playing)}
+.chart .reading-active .syl-chord:not(:empty)::after{
   content:'';position:absolute;right:.04em;bottom:.61em;width:.2em;height:.2em;
   border-radius:50%;background:currentColor;
 }
-:root:not([data-theme=light]) .chart.dual .reading-active .syl-chord:not(:empty)::after{
+.chart.dual .reading-active .syl-chord:not(:empty)::after{
   bottom:.54em;
 }
 :root:not([data-theme=light]) .chart .syl-chord:not(:empty){position:relative;padding-right:.45em}
-:root[data-theme=light] .chart .reading-active .syl-chord{color:var(--acc)!important}
 
 :root{--gutter:clamp(22px,3.4vw,60px)}
 :root[data-theme=light]{--brand-ink:#006747;--play-fill:#79efc7;--track-fill:#63dcb7}
@@ -1756,10 +1755,10 @@ body>header,.sidebar,.dock{background:var(--bg-1)}
 .chart .section,.chart .section[data-kind]{background:none;color:var(--acc);display:flex;gap:16px;align-items:center;padding:0;border:0;font-size:13px;margin:26px 0 18px}
 .chart .section:first-child{margin-top:3px}
 .chart .section:after{content:"";flex:1;height:1px;background:var(--line)}
-.chart .syl-chord{color:var(--fg-0);font:700 .91em/1.4 var(--font-ui);text-shadow:none}
+.chart .syl-chord{color:var(--chart-chord);font:700 .91em/1.4 var(--font-ui);text-shadow:none}
 .chart .syl-chord:not(:empty){padding-right:.36em}
 .chart.dual .syl-chord{height:2.6em;display:flex;flex-direction:column;justify-content:end}
-.degree{font-size:.8em;color:var(--acc);letter-spacing:.04em}
+.degree{font-size:.8em;color:inherit;letter-spacing:.04em}
 .chart .reading{font-size:.81em;color:var(--fg-2)}
 .lyric-pair{margin-bottom:1.12em}
 .lyric-pair .syl:has(.syl-chord:not(:empty)){margin-right:.4em}
@@ -3544,7 +3543,7 @@ function markPosition(){
     if(focusLines[mid].getBoundingClientRect().bottom<=pos-25) low=mid+1;
     else high=mid;
   }
-  const active=focusLines[low];
+  const active=state.scrolling ? focusLines[low] : null;
   const old=dom.uiTabs.querySelector('.reading-active');
   if(old!==active){old?.classList.remove('reading-active');active?.classList.add('reading-active')}
   $('position3').value=p.scrollTop/Math.max(1,p.scrollHeight-p.clientHeight)*1000;
@@ -3983,6 +3982,7 @@ function startScroll() {
   let position = panel.scrollTop;
   let lastApplied = position;
   state.scrolling = true;
+  markPosition();
   $('scroll-action').textContent = 'STOP';
   showScrollSpeed();
   dom.btnScrollPlay.classList.add('active');
@@ -4009,6 +4009,7 @@ function startScroll() {
 
 function stopScroll() {
   state.scrolling = false;
+  dom.uiTabs.querySelector('.reading-active')?.classList.remove('reading-active');
   if (scrollRaf !== null) cancelAnimationFrame(scrollRaf);
   scrollRaf = null;
   dom.uiTabs.style.removeProperty('transform');
