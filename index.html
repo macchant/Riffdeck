@@ -123,7 +123,6 @@
 
 [data-theme="light"] .syl-lyric {
   color: #1f2937 !important;
-  font-weight: 500 !important;   /* Bolder lyrics */
 }
 
 [data-theme="light"] .section {
@@ -1712,8 +1711,7 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
   font:700 1.02em/1.28 var(--font-mono);
   color:var(--fg-1); text-shadow:none;
 }
-:root:not([data-theme=light]) .chart .syl-lyric{font-weight:600}
-:root:not([data-theme=light]) .chart .reading{color:#c9c9ce;font-weight:400}
+:root:not([data-theme=light]) .chart .reading{color:#c9c9ce}
 :root:not([data-theme=light]) .chart .degree{color:var(--acc);font-size:.74em}
 :root:not([data-theme=light]) .chart .section{color:var(--fg-2);letter-spacing:.16em}
 :root:not([data-theme=light]) .chart .reading-active .syl-chord,
@@ -1753,7 +1751,7 @@ body>header,.sidebar,.dock{background:var(--bg-1)}
 #number-note{color:var(--fg-2);font-size:13px}
 #notation{width:auto;padding:8px 12px;background:var(--bg-1);border:1px solid var(--line);color:var(--fg-1);border-radius:8px;cursor:pointer}
 .tab-panel{padding:22px var(--gutter) 90px}
-.chart{font-size:calc(clamp(18px,1.55vw,24px)*var(--chart-scale,1))}
+.chart{font-size:calc(clamp(16px,1.25vw,19px)*var(--chart-scale,1))}
 .chart .section,.chart .section[data-kind]{background:none;color:var(--acc);display:flex;gap:16px;align-items:center;padding:0;border:0;font-size:13px;margin:26px 0 18px}
 .chart .section:first-child{margin-top:3px}
 .chart .section:after{content:"";flex:1;height:1px;background:var(--line)}
@@ -1843,17 +1841,17 @@ body>header{min-height:62px}
 .chart .aligned .line{column-gap:1em;row-gap:.5em}
 .chart .aligned .syl{margin:0}
 .chart .aligned .syl-chord{margin:0!important}
-.chart .aligned .syl-lyric{font-weight:500}
+.chart :is(.syl-lyric,.lyric-only,.reading){font-weight:400}
 #position3{height:5px;top:-3px}
 #position3::-webkit-slider-runnable-track{background:var(--line);height:4px}
 #position3::-webkit-slider-thumb{margin-top:-6px}
 .ctrl[aria-label="Adjust BPM"]:before{content:'BPM';padding-left:8px;font-size:12px;color:var(--fg-2)}
 @media(min-width:1200px){
 .controls #btn-more-ctrls{display:none}
-.chart.multilingual{font-size:calc(clamp(22px,1.95vw,30px)*var(--chart-scale,1))}
+.chart.multilingual{font-size:calc(clamp(18px,1.35vw,21px)*var(--chart-scale,1))}
 .track-head .album3{width:114px;height:114px}
 }
-@media(min-width:620px) and (max-width:1199px){.chart.multilingual{font-size:calc(24px*var(--chart-scale,1))}}
+@media(min-width:620px) and (max-width:1199px){.chart.multilingual{font-size:calc(18px*var(--chart-scale,1))}}
 @media(max-width:620px){
 body>header{min-height:54px;gap:8px}
 #tools-toggle{display:flex}
@@ -1864,12 +1862,34 @@ body>header{min-height:54px;gap:8px}
 .setlist-switcher .setlist-switcher-btn{max-width:102px}
 .chart .aligned .line{column-gap:.68em}
 .chart .aligned .reading{font-size:.75em}
-.chart.multilingual{font-size:calc(clamp(17px,5vw,22px)*var(--chart-scale,1))}
+.chart.multilingual{font-size:calc(clamp(16px,4.3vw,18px)*var(--chart-scale,1))}
 #stage-toggle span{display:block}
 .chart .aligned .syl{max-width:100%}
 }
 @media(max-width:380px){.chart-bar{justify-content:center}.notation-wrap{flex-direction:row;margin:auto}}
 }
+@media screen {
+#pill-key:enabled::after{content:'';width:6px;height:6px;border:solid var(--acc);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+#pill-key:enabled{min-height:36px}
+#pill-key:hover .val{color:var(--acc)}
+#scale-ref{margin:auto;width:min(570px,96vw);max-width:96vw;max-height:92dvh;padding:clamp(12px,3vw,24px);background:var(--bg-1);color:var(--fg-0);border:1px solid var(--line-2);border-radius:16px;overscroll-behavior:contain}
+#scale-ref::backdrop{background:rgba(0,0,0,.7)}
+#scale-ref h2{font-size:1.4rem;letter-spacing:-.03em}
+#scale-ref p,#scale-ref small{color:var(--fg-2);line-height:1.55}
+#scale-ref form{float:right}
+#scale-ref form button{width:40px;height:40px;font-size:24px}
+#scale-degrees{clear:both;display:grid;grid-template-columns:repeat(7,1fr);margin:18px 0;gap:2px}
+#scale-degrees button{display:grid;justify-items:center;gap:5px;padding:9px 0;border-radius:7px;font-size:clamp(13px,3.6vw,16px)}
+#scale-degrees button:hover,#shape-next:hover{background:var(--bg-3)}
+#scale-degrees button[aria-pressed=true]{background:var(--acc-bg);box-shadow:inset 0 -3px var(--acc)}
+#scale-degrees strong,#shape-next{color:var(--acc)}
+#scale-detail{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:1fr minmax(136px,46%);gap:8px;align-items:center}
+#scale-detail h3{font-size:1.5rem}
+#scale-detail b{display:block;margin:8px 0;font:600 16px var(--font-mono)}
+#shape-next{min-height:42px;font-weight:600}
+#scale-guitar{width:100%;max-height:210px;font:600 13px var(--font-mono)}
+}
+@media print{#scale-ref{display:none}}
 </style>
 </head>
 <body>
@@ -1987,10 +2007,10 @@ body>header{min-height:54px;gap:8px}
           <div class="track-title-display" id="ui-title">Welcome to RiffDeck</div>
         </div>
         <div class="track-pills">
-          <div class="track-pill accent" id="pill-key">
+          <button type="button" class="track-pill accent" id="pill-key" aria-haspopup="dialog" aria-controls="scale-ref" title="Scale, diatonic chords and guitar positions" disabled>
             <span class="label">Key</span>
             <span class="val" id="ui-key">—</span>
-          </div>
+          </button>
           <div class="track-pill" id="pill-bpm">
             <span class="label">BPM</span>
             <span class="val" id="ui-bpm">—</span>
@@ -2196,6 +2216,26 @@ body>header{min-height:54px;gap:8px}
 </div>
 
 <!-- ══════════════════════════════════════ BULK IMPORT ══════════════════════════════════════ -->
+<dialog id="scale-ref" aria-labelledby="scale-title">
+  <form method="dialog"><button aria-label="Close scale reference">×</button></form>
+  <h2 id="scale-title"></h2>
+  <p id="scale-base"></p>
+  <div id="scale-degrees" role="group" aria-label="Scale notes, diatonic chords and Nashville numbers"></div>
+  <div id="scale-detail">
+    <div>
+      <div aria-live="polite">
+        <h3 id="scale-chord"></h3>
+        <p id="scale-function"></p>
+        <b id="scale-tones"></b>
+        <p id="shape-frets"></p>
+      </div>
+      <button id="shape-next">Next position →</button>
+    </div>
+    <svg id="scale-guitar" viewBox="0 0 178 182" role="img"></svg>
+  </div>
+  <small>Standard tuning · Low E to high E · × mute · ○ open</small>
+</dialog>
+
 <dialog id="backups" aria-labelledby="backup-title">
   <div class="backup-actions">
     <h2 id="backup-title">Personal backups</h2>
@@ -3085,6 +3125,8 @@ function clearStage() {
   dom.uiArtist.textContent = '';
   dom.uiTitle.textContent  = 'Welcome to RiffDeck';
   dom.uiKey.textContent    = '—';
+  $('pill-key').disabled = true;
+  $('scale-ref').close();
   dom.uiBpm.textContent    = '—';
   dom.uiTrans.textContent  = '±0';
   dom.uiVideo.removeAttribute('src');
@@ -3103,7 +3145,7 @@ function currentSong() {
 const SHARP_NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const FLAT_NOTES  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const NOTE_MAP = {
-  'C':0,'C#':1,'DB':1,'D':2,'D#':3,'EB':3,'E':4,
+  'B#':0,'CB':11,'E#':5,'FB':4,'C':0,'C#':1,'DB':1,'D':2,'D#':3,'EB':3,'E':4,
   'F':5,'F#':6,'GB':6,'G':7,'G#':8,'AB':8,'A':9,'A#':10,'BB':10,'B':11
 };
 const SECTION_KEYWORDS = ['intro','verse','chorus','pre-chorus','pre chorus','bridge','solo','outro','instrumental','interlude','refrain','tag','break','hook'];
@@ -3115,7 +3157,7 @@ function shouldUseFlats(song, steps) {
   const idx = NOTE_MAP[m[1].toUpperCase()];
   if (idx === undefined) return m[1].includes('b');
   const n = ((idx + steps) % 12 + 12) % 12;
-  const minor = m[2].toLowerCase() === 'm';
+  const minor = numberKey(song.key)?.minor ?? (m[2].toLowerCase() === 'm');
   const flatRoots = minor ? [0, 2, 3, 5, 7, 10] : [1, 3, 5, 6, 8, 10];
   return flatRoots.includes(n);
 }
@@ -3203,6 +3245,92 @@ function numberKey(key) {
   const minor = /^(m|min|minor)$/i.test(m[2]||'') && m[2] !== 'M';
   return {base:(root+(minor?3:0))%12,minor};
 }
+// Spell one letter per degree, including E# in F# major and Cb in Gb major.
+function scaleDegrees(keyName) {
+  const key = numberKey(keyName);
+  if (!key) return [];
+  const letters = 'CDEFGAB';
+  const start = letters.indexOf(keyName.trim()[0].toUpperCase());
+  const steps = key.minor ? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
+  const tonic = (key.base + (key.minor ? 9 : 0)) % 12;
+  return steps.map((step,i) => {
+    const pc = (tonic + step) % 12;
+    const letter = letters[(start+i)%7];
+    const offset = (pc - NOTE_MAP[letter] + 18)%12 - 6;
+    const note = letter + (offset < 0 ? 'b' : '#').repeat(Math.abs(offset));
+    const degree = (i + (key.minor ? 5 : 0)) % 7;
+    const quality = ['', 'm', 'm', '', '', 'm', 'dim'][degree];
+    return {pc, note, quality, number:degree+1, chord:note+quality};
+  });
+}
+
+// Movable E and A shapes, or A and D diminished. null means muted.
+function guitarShapes({pc, quality}) {
+  const minor = quality === 'm';
+  const templates = quality === 'dim'
+    ? [[9,[null,0,1,2,1,null]], [2,[null,null,0,1,3,1]]]
+    : [[4,[0,2,2,minor?0:1,0,0]], [9,[null,0,2,2,minor?1:2,0]]];
+  return templates.map(([root,shape]) => {
+    const fret = (pc-root+12)%12;
+    return shape.map(n => n == null ? null : n+fret);
+  }).sort((a,b) => Math.max(...a)-Math.max(...b));
+}
+function drawGuitar(frets) {
+  const first = Math.max(1,Math.min(...frets.filter(n => n != null)));
+  const label = frets.map(n => n ?? '×').join(' ');
+  $('shape-frets').textContent = label;
+  const svg = $('scale-guitar');
+  svg.setAttribute('aria-label','Frets from low E to high E: '+label);
+  // Only fixed labels and numeric positions from guitarShapes enter the diagram.
+  let grid = '';
+  for (let i=0;i<=4;i++) {
+    const y=26+32*i;
+    grid += '<path d="M36 '+y+'h120" stroke="currentColor" stroke-width="'+(!i && first===1?4:1)+'"/>';
+    if (i<4) grid += '<text x="14" y="'+(y+20)+'">'+(first+i)+'</text>';
+  }
+  frets.forEach((f,i) => {
+    const x=36+24*i;
+    grid += '<path d="M'+x+' 26v128" stroke="currentColor"/><text x="'+x+'" y="174">'+'EADGBe'[i]+'</text>';
+    if (!f) grid += '<text x="'+x+'" y="17">'+(f===0?'○':'×')+'</text>';
+    else grid += '<circle cx="'+x+'" cy="'+(42+32*(f-first))+'" r="9" fill="var(--acc)"/>';
+  });
+  svg.innerHTML = '<g fill="currentColor" text-anchor="middle">'+grid+'</g>';
+}
+$('pill-key').onclick = () => {
+  const degrees = scaleDegrees(dom.uiKey.textContent);
+  if (!degrees.length) return;
+  const minor = degrees[0].quality === 'm';
+  $('scale-title').textContent = degrees[0].note + (minor ? ' natural minor' : ' major');
+  $('scale-base').textContent = 'Nashville 1 = '+degrees.find(d=>d.number===1).note+' · Select a chord';
+  const row = $('scale-degrees');
+  row.replaceChildren();
+  function select(i) {
+    const d = degrees[i];
+    Array.from(row.children).forEach((button,j)=>button.setAttribute('aria-pressed',String(i===j)));
+    $('scale-chord').textContent = d.chord;
+    $('scale-function').textContent = ['Tonic','Supertonic','Mediant','Subdominant','Dominant','Submediant',minor?'Subtonic':'Leading tone'][i];
+    $('scale-tones').textContent = [0,2,4].map(n=>degrees[(i+n)%7].note).join(' · ');
+    const shapes = guitarShapes(d);
+    drawGuitar(shapes[0]);
+    let position = 0;
+    $('shape-next').onclick = () => {
+      position = 1 - position;
+      drawGuitar(shapes[position]);
+    };
+  }
+  degrees.forEach((d,i)=>{
+    const button = document.createElement('button');
+    for (const [tag,text] of [['span',d.note],['strong',d.chord.replace(/dim$/, '°')],['small',d.number+(d.quality==='dim'?'°':d.quality)]]) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      button.append(el);
+    }
+    button.onclick = () => select(i);
+    row.append(button);
+  });
+  select(0);
+  $('scale-ref').showModal();
+};
 function numberedChord(symbol,key,roman=false) {
   const m = /^([A-G][#b]?)([^/]*?)(?:\/([A-G][#b]?))?$/.exec(symbol.replaceAll('♭','b').replaceAll('♯','#'));
   if (!m || !key || !/^(?:maj|min|dim|aug|sus|add|no|omit|alt|M|m|[0-9b#°ø()+Δ-])*$/i.test(m[2])) return symbol;
@@ -3230,13 +3358,18 @@ function chordMarkup(original,chord) {
   if(number===original) return normal;
   return mode==='both' ? '<span class="degree">'+escHtml(number)+'</span>'+normal.replace(/^([A-G])b/,'$1♭') : escHtml(number);
 }
+function displayedKey(song) {
+  const name = (song.key || '').trim().replace('♭','b').replace('♯','#');
+  return name.replace(/^[A-G][#b]?/i, root =>
+    transposeChord(root, state.transpose, shouldUseFlats(song, state.transpose)));
+}
 function updateNotation(song) {
   const key=numberKey(song.key), select=$('notation');
   select.value=key?state.prefs.notation||'chords':'chords';
   select.disabled=!key;
-  const base=key && (key.base+state.transpose+120)%12;
+  const base = key && scaleDegrees(displayedKey(song)).find(d=>d.number===1).note;
   $('number-note').textContent=!key ? 'Edit song to set key' : select.value==='chords' ? '' :
-    '1 = '+([1,3,5,6,8,10].includes(base)?FLAT_NOTES:SHARP_NOTES)[base]+(key.minor?' · minor 6m':'');
+    '1 = '+base+(key.minor?' · minor 6m':'');
   dom.uiTabs.classList.toggle('dual',select.value==='both');
 }
 $('notation').onchange=async e=>{
@@ -3515,13 +3648,9 @@ function renderTabs() {
   displayLyrics(song, useFlats);
 
   // Key display with offset hint
-  const keyMatch = (song.key || '').match(/^([A-G][#b]?)(.*)$/i);
-  if (keyMatch) {
-    const tKey = transposeChord(keyMatch[1], state.transpose, useFlats) + keyMatch[2];
-    dom.uiKey.textContent = tKey;
-  } else {
-    dom.uiKey.textContent = song.key || '—';
-  }
+  dom.uiKey.textContent = displayedKey(song) || '—';
+  $('pill-key').disabled = !numberKey(song.key);
+  if ($('scale-ref').open) $('scale-ref').close();
   const sign = state.transpose > 0 ? `+${state.transpose}` : (state.transpose < 0 ? `${state.transpose}` : '±0');
   dom.uiTrans.textContent = sign;
   dom.uiTrans.classList.toggle('active', state.transpose !== 0);
@@ -4583,21 +4712,28 @@ function setTheme(theme) {
 }
 
 /* ── Chart Zoom (A− / A+) ── */
-function applyChartScale(scale) {
-  const clamped = Math.round(Math.max(0.85, Math.min(1.45, scale)) * 100) / 100;
-  document.documentElement.style.setProperty('--chart-scale', clamped);
-  state.prefs.chartScale = clamped;
-  savePrefs();
+// Chart zoom belongs to the layout, never to a song or a cloud backup.
+const phoneLayout = matchMedia('(max-width:620px)');
+const desktopLayout = matchMedia('(min-width:1200px)');
+function chartLayout() {
+  return phoneLayout.matches ? 'phone' : desktopLayout.matches ? 'desktop' : 'tablet';
 }
-applyChartScale(state.prefs.chartScale || 1);
-dom.btnZoomDown?.addEventListener('click', () => {
-  applyChartScale((state.prefs.chartScale || 1) - 0.1);
-  toast(`Chart zoom: ${Math.round((state.prefs.chartScale || 1) * 100)}%`);
-});
-dom.btnZoomUp?.addEventListener('click', () => {
-  applyChartScale((state.prefs.chartScale || 1) + 0.1);
-  toast(`Chart zoom: ${Math.round((state.prefs.chartScale || 1) * 100)}%`);
-});
+function applyChartScale(delta = 0) {
+  const layout = chartLayout();
+  const saved = state.prefs.chartZoom?.[layout];
+  const scale = Math.round(Math.max(.75, Math.min(1.45, (Number.isFinite(saved) ? saved : 1) + delta)) * 100) / 100;
+  document.documentElement.style.setProperty('--chart-scale', scale);
+  if (delta) {
+    state.prefs.chartZoom = {...state.prefs.chartZoom, [layout]: scale};
+    delete state.prefs.chartScale;
+    savePrefs();
+    toast('Chart zoom: ' + Math.round(scale * 100) + '%');
+  }
+}
+applyChartScale();
+for (const layout of [phoneLayout, desktopLayout]) layout.addEventListener('change', () => applyChartScale());
+dom.btnZoomDown.addEventListener('click', () => applyChartScale(-.1));
+dom.btnZoomUp.addEventListener('click', () => applyChartScale(.1));
 
 /* ── Mobile overflow controls toggle ── */
 dom.btnMoreCtrls?.addEventListener('click', () => {
@@ -4684,7 +4820,7 @@ function applyShareLinkOnLoad() {
    KEYBOARD SHORTCUTS
 ══════════════════════════════════════════════════════════════ */
 function onKey(e) {
-  if ($('backups').open) return;
+  if ($('backups').open || $('scale-ref').open) return;
   // Ignore when typing in form fields
   const tag = (e.target && e.target.tagName) || '';
   const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
