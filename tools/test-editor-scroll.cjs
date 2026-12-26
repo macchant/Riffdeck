@@ -75,13 +75,15 @@ const assert = require('node:assert/strict');
     }
     await page.click('#btn-scroll-play');
     await page.waitForFunction(()=>dom.tabPanel.scrollTop >= 10);
+    await page.click('#btn-more-ctrls');
     await page.click('#btn-scroll-up');
     assert.equal(await page.innerText('#scroll-speed'),'4/10');
+    await page.click('#mobile-settings form button');
     await page.click('#btn-scroll-play');
     const distance = await page.evaluate(()=>dom.tabPanel.scrollTop);
     assert(distance>=8 && distance<55);
     await page.reload();
-    assert.equal(await page.innerText('#scroll-speed'),'4/10');
+    assert.equal(await page.textContent('#scroll-speed'),'4/10');
     const results = await page.evaluate(()=>{
       const panel=dom.tabPanel, rows=[];
       const raf=window.requestAnimationFrame,cancel=window.cancelAnimationFrame;

@@ -1897,6 +1897,84 @@ body>header{min-height:54px;gap:8px}
 .chart button.syl-chord:is(:hover,:focus-visible){text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:.18em}
 }
 @media print{#scale-ref{display:none}}
+/* Mobile player: leave the chart in flow, keep settings in the top layer. */
+.mobile-only, #player-tip, #mobile-settings:not([open]){display:none}
+@media screen and (max-width:900px){
+  .mobile-only{display:flex}
+  .stage .track-head{padding:3px 12px;border-bottom:1px solid var(--line);backdrop-filter:none;box-shadow:none!important}
+  .stage .track-head-top{display:flex;gap:7px;margin:0}
+  .stage .song3{flex-direction:row;align-items:baseline;gap:7px;overflow:hidden}
+  .stage #ui-title,.stage #ui-artist{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;min-width:0}
+  .stage #ui-title{font-size:17px;line-height:1.5;letter-spacing:-.025em}
+  .stage #ui-artist{order:1;max-width:40%;flex:none;font-size:13px;letter-spacing:0}
+  .stage #ui-artist:not(:empty)::before{content:'·';display:inline;margin-right:6px;background:none;mask:none;color:var(--fg-3)}
+  .stage #ui-artist:empty,.stage #ui-artist::before,.album3,#pill-bpm,.stage .chart-bar,
+  .stage #stage-label,.stage #pill-key .label,.stage #beat-dot{display:none}
+  .stage #pill-key{height:44px;padding:0 7px;border:0;background:transparent!important}
+  .stage #pill-key .val{font-size:15px;color:var(--acc)}
+  .stage #stage-toggle,#video-size{width:44px;height:44px;flex:none;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--fg-1)}
+  #stage-toggle[aria-pressed=true]{color:var(--acc)}
+  .stage .tab-panel{padding:12px var(--gutter) 24px}
+  .stage .dock{padding:7px 10px max(7px,env(safe-area-inset-bottom));z-index:3}
+  .stage .controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px}
+  .stage .transport{grid-area:1/2;width:auto;gap:clamp(4px,3vw,20px)}
+  .transport #prev-track,.transport #next-track{width:44px;height:46px}
+  .stage .controls-secondary{display:contents}
+  .stage .controls .ctrl,.stage .controls #btn-edit,.stage .controls #btn-metro{display:none}
+  .stage .controls :is(#btn-video,#btn-more-ctrls){flex-direction:column;justify-content:center;gap:3px;min-width:56px;height:50px;border:0;background:none;font:600 11px var(--font-ui);padding:0;color:var(--fg-2)}
+  .controls #btn-video{grid-area:1/1;justify-self:start}
+  .stage .controls #btn-video.active,.stage .controls #btn-more-ctrls[aria-expanded=true]{color:var(--acc)}
+  .stage .controls #btn-more-ctrls{grid-area:1/3;justify-self:end}
+  .controls #btn-more-ctrls>span:first-child{display:none}
+  .stage .controls :is(#btn-video,#btn-more-ctrls) svg{width:21px;height:21px}
+  .stage .controls .mobile-only{display:block}
+  body.video-focus>header,body.video-focus #stage-toggle,.video-panel-label,#video-size{display:none}
+  body.video-focus #video-size{display:flex}
+  body.video-focus #video-size[aria-pressed=true] .expand-icon,#video-size[aria-pressed=false] .shrink-icon{display:none}
+  .stage .video-panel{padding:0;background:#000;transition:none;align-items:center;justify-content:center}
+  .stage .video-wrapper{width:min(100%,max(360px,43dvh),460px);min-height:202px;flex:none;border:0;border-radius:0}
+  .stage .content{position:relative}
+  body.video-large .stage .video-panel{position:absolute;inset:0;width:100%!important;z-index:2}
+  body.video-large .stage .video-wrapper{width:100%;height:100%}
+  body.video-large .stage .tab-panel{visibility:hidden}
+  .dock #player-tip:not([hidden]){display:flex;align-items:center;gap:4px;position:absolute;right:10px;bottom:calc(100% + 12px);width:min(282px,94vw);background:var(--fg-0);color:var(--bg-0);border-radius:12px;padding:7px 4px 7px 14px;box-shadow:0 4px 20px #0002}
+  #player-tip::after{content:'';position:absolute;right:22px;top:100%;border:7px solid transparent;border-top-color:var(--fg-0)}
+  #player-tip button{font-size:20px;min-width:44px;height:44px}
+  #player-tip p{font-size:13px;line-height:1.4}
+  #mobile-settings{position:fixed;margin:auto auto 0;width:min(100%,520px);max-width:100%;max-height:94dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line-2);border-bottom:0;border-radius:20px 20px 0 0;background:var(--bg-1);color:var(--fg-0);padding:0 clamp(14px,4vw,24px) max(16px,env(safe-area-inset-bottom))}
+  #mobile-settings::backdrop{background:rgba(0,0,0,.62)}
+  .sheet-heading,.sheet-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .sheet-heading{position:sticky;top:0;z-index:1;padding:10px 0;background:var(--bg-1);border-bottom:1px solid var(--line)}
+  .sheet-heading h2{font-size:19px;letter-spacing:-.03em}
+  .sheet-heading button{color:var(--acc);height:44px;min-width:50px;font-weight:700}
+  #sheet-song{font-size:13px;color:var(--fg-2);overflow-wrap:anywhere}
+  .sheet-row{min-height:58px;font-weight:500;border-bottom:1px solid var(--line)}
+  .sheet-row .ctrl{height:46px;border-radius:10px}
+  .sheet-row .ctrl-btn{width:44px;font-size:17px;color:var(--fg-1)}
+  .sheet-row :is(.ctrl-val,#scroll-speed,output){display:grid;place-items:center;font:600 14px var(--font-mono);color:var(--fg-0);min-width:56px;padding:0 4px}
+  .sheet-row .ctrl:before{display:none!important}
+  .sheet-row .notation-wrap{margin:0;flex-direction:column-reverse;align-items:flex-end;gap:2px;padding:6px 0}
+  .sheet-row #notation{min-width:146px;min-height:44px;background:var(--bg-2);font-size:14px}
+  #mobile-settings #lyrics-tools:not([hidden]){padding:12px 0;background:none;gap:6px}
+  #mobile-settings .lyrics-switch{width:100%}
+  #mobile-settings .lyrics-switch button{flex:auto;min-height:44px;padding:0 4px}
+  #mobile-settings .tool-btn{height:44px;color:var(--fg-1);font-size:14px;justify-content:center}
+  #mobile-settings #btn-metro.active{color:var(--acc)}
+  #mobile-settings #btn-edit{width:100%;margin-top:12px}
+}
+@media screen and (max-width:900px) and (min-width:700px),screen and (max-width:900px) and (orientation:landscape){
+  .stage .content{flex-direction:row}
+  .stage .video-panel{width:42%!important;border-bottom:0}
+  .stage .video-wrapper{width:100%;max-height:100%;min-height:min(202px,100%)}
+  .stage .video-panel.hidden{display:none}
+}
+@media screen and (max-width:900px) and (max-height:500px){
+  .stage .dock{padding-block:3px max(3px,env(safe-area-inset-bottom))}
+  .stage .track-head{padding-block:0}
+  .stage .controls :is(#btn-video,#btn-more-ctrls){height:44px}
+  .stage .tab-panel{padding-top:6px}
+}
+@media print{#mobile-settings,#player-tip,.mobile-only{display:none!important}}
 </style>
 </head>
 <body>
@@ -2012,7 +2090,13 @@ body>header{min-height:54px;gap:8px}
             <span class="val" id="ui-bpm">—</span>
           </div>
         </div>
-        <button class="tool-btn" id="stage-toggle" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg><span id="stage-label">Stage</span></button>
+        <button id="video-size" type="button" class="mobile-only" aria-pressed="false" aria-label="Enlarge video">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path class="expand-icon" d="M14 4h6v6m0-6-7 7M4 14v6h6m-6 0 7-7"/>
+            <path class="shrink-icon" d="M20 4l-7 7m0-6v6h6M4 20l7-7m0 6v-6H5"/>
+          </svg>
+        </button>
+        <button class="tool-btn" aria-label="Stage mode" id="stage-toggle" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg><span id="stage-label">Stage</span></button>
       </div>
     </div>
     <div class="chart-bar">
@@ -2067,7 +2151,12 @@ body>header{min-height:54px;gap:8px}
       </div>
       <nav id="chart-nav" aria-label="Song sections"></nav>
     </div>
-    <div class="dock"><input type="range" id="position3" min="0" max="1000" value="0" aria-label="Chart position">
+    <div class="dock">
+      <div id="player-tip" hidden role="status">
+        <p id="player-tip-text">Tap <strong>Settings</strong> for transpose, scroll speed, notation and more.</p>
+        <button id="player-tip-dismiss" aria-label="Dismiss settings tip">×</button>
+      </div>
+      <input type="range" id="position3" min="0" max="1000" value="0" aria-label="Chart position">
     <button id="up-next" hidden></button>
       <div class="controls">
         <div class="transport">
@@ -2099,6 +2188,10 @@ body>header{min-height:54px;gap:8px}
         <!-- Mobile overflow toggle -->
         <button class="tool-btn controls-more-btn" id="btn-more-ctrls" aria-expanded="false" aria-label="More stage controls" title="BPM, Zoom, Video & Edit">
           <span>⋯</span>
+          <svg class="mobile-only" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+          </svg>
+          <span class="mobile-only">Settings</span>
         </button>
 
         <div class="controls-secondary" id="controls-secondary">
@@ -2131,6 +2224,21 @@ body>header{min-height:54px;gap:8px}
   </main>
 </div>
 
+<!-- Reuse desktop controls in a native, keyboard-accessible bottom sheet. -->
+<dialog id="mobile-settings" aria-labelledby="settings-title">
+  <div class="sheet-heading">
+    <div><h2 id="settings-title">Playback settings</h2><p id="sheet-song"></p></div>
+    <form method="dialog"><button autofocus>Done</button></form>
+  </div>
+  <div class="sheet-row" id="sheet-trans">Transpose</div>
+  <div class="sheet-row" id="sheet-speed">Scroll speed</div>
+  <div class="sheet-row" id="sheet-size">Text size</div>
+  <div class="sheet-row" id="sheet-bpm">Tempo (BPM)</div>
+  <div class="sheet-row" id="sheet-click">Metronome</div>
+  <div class="sheet-row" id="sheet-notation">Notation</div>
+  <div id="sheet-lyrics"></div>
+  <div id="sheet-edit"></div>
+</dialog>
 <!-- First-time mobile coach mark for the hamburger menu -->
 <div id="menu-tip" class="menu-tip" role="status" aria-live="polite">
   <span class="menu-tip-arrow" aria-hidden="true"></span>
@@ -3106,6 +3214,8 @@ function loadSong(id) {
   requestAnimationFrame(updateBottomPadding);
   // Reset scroll
   dom.tabPanel.scrollTop = 0;
+  syncSettings();
+  requestAnimationFrame(maybeShowPlayerTip);
   requestWakeLock();
 }
 
@@ -3125,7 +3235,9 @@ function clearStage() {
   $('scale-ref').close();
   dom.uiBpm.textContent    = '—';
   dom.uiTrans.textContent  = '±0';
-  dom.uiVideo.removeAttribute('src');
+  updateVideo(null);
+  settings.close();
+  dismissPlayerTip();
   dom.uiTabs.replaceChildren();
   dom.uiTabs.hidden = true;
   dom.emptyStage.style.display = 'flex';
@@ -3937,6 +4049,7 @@ function bindBpmHold(btn, delta) {
     }, 400);
   });
   btn.addEventListener('pointerup', stop);
+  btn.addEventListener('click',e=>{if(e.detail===0) nudgeBpm(delta);});
   btn.addEventListener('pointerleave', stop);
   btn.addEventListener('pointercancel', stop);
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -3970,6 +4083,7 @@ function startScroll() {
   let lastTime = null;
   let position = panel.scrollTop;
   let lastApplied = position;
+  dismissPlayerTip();
   state.scrolling = true;
   markPosition();
   $('scroll-action').textContent = 'STOP';
@@ -4036,25 +4150,50 @@ dom.uiTrans.addEventListener('click', () => setTranspose(0)); // click value to 
 /* ══════════════════════════════════════════════════════════════
    VIDEO PANEL TOGGLE
 ══════════════════════════════════════════════════════════════ */
-function updateVideo(song) {
-  const video = state.videoVisible && extractYouTubeId(song?.youtube_id);
-  if (video) dom.uiVideo.src = 'https://www.youtube.com/embed/' + video;
-  else dom.uiVideo.removeAttribute('src');
+function setVideoSize(large){
+  document.body.classList.toggle('video-large',large);
+  $('video-size').setAttribute('aria-pressed',String(large));
+  $('video-size').setAttribute('aria-label',large?'Show chart alongside video':'Enlarge video');
 }
-function toggleVideo() {
-  state.videoVisible = !state.videoVisible;
-  dom.videoPanel.classList.toggle('hidden', !state.videoVisible);
-  dom.btnVideo.classList.toggle('active', state.videoVisible);
-  dom.btnVideo.setAttribute('aria-pressed', String(state.videoVisible));
-  updateVideo(currentSong());
+function presentVideo(){
+  const visible=state.videoVisible;
+  const focus=visible && mobilePlayer.matches;
+  document.body.classList.toggle('video-focus',focus);
+  setVideoSize(false);
+  dom.videoPanel.classList.toggle('hidden',!visible);
+  dom.btnVideo.classList.toggle('active',visible);
+  dom.btnVideo.setAttribute('aria-pressed',String(visible));
+  dom.btnVideo.querySelector('span').textContent=focus?'Close':'Video';
+  dom.btnVideo.setAttribute('aria-label',visible?'Close video':'Open video');
+  if (focus && document.body.classList.contains('performing')) $('stage-toggle').click();
   requestAnimationFrame(updateBottomPadding);
 }
-dom.btnVideo.addEventListener('click', toggleVideo);
+function updateVideo(song) {
+  const id=state.videoVisible && extractYouTubeId(song?.youtube_id);
+  state.videoVisible=!!id;
+  if(id) {
+    const url='https://www.youtube.com/embed/'+id;
+    if(dom.uiVideo.getAttribute('src')!==url) dom.uiVideo.src=url;
+  } else dom.uiVideo.removeAttribute('src');
+  presentVideo();
+}
+function toggleVideo() {
+  dismissPlayerTip();
+  if(!state.videoVisible && !extractYouTubeId(currentSong()?.youtube_id)){
+    toast(currentSong()?'No video yet. Add a YouTube link in Edit song.':'Select a song first.');
+    return;
+  }
+  state.videoVisible=!state.videoVisible;
+  updateVideo(currentSong());
+}
+$('video-size').onclick=()=>setVideoSize(!document.body.classList.contains('video-large'));
+dom.btnVideo.addEventListener('click',toggleVideo);
 
 /* ══════════════════════════════════════════════════════════════
    SIDEBAR (mobile slide-in)
 ══════════════════════════════════════════════════════════════ */
 function openSidebar()  {
+  dismissPlayerTip();
   dom.sidebar.classList.add('open');
   dom.sidebarOverlay.classList.add('active');
   dom.menuToggle.classList.add('open');
@@ -4087,7 +4226,7 @@ function dismissMenuTip(persist) {
   }
 }
 function maybeShowMenuTip() {
-  if (state.prefs.menuTipShown) return;
+  if (state.prefs.menuTipShown || currentSong() || settings.open) return;
   if (window.innerWidth > 900) return;
   if (dom.sidebar.classList.contains('open')) return;
   dom.menuTip.classList.add('show');
@@ -4156,6 +4295,7 @@ dom.editYt.addEventListener('input', () => dom.editYt.setCustomValidity(''));
 dom.btnAddSong.addEventListener('click', () => { openSongEditor(null); closeSidebar(); });
 dom.emptyAdd.addEventListener('click', () => openSongEditor(null));
 dom.btnEdit.addEventListener('click', () => {
+  settings.close();
   if (!state.currentSongId) { toast('Select a song to edit'); return; }
   openSongEditor(state.currentSongId);
 });
@@ -4859,7 +4999,8 @@ function applyChartScale(delta = 0) {
     state.prefs.chartZoom = {...state.prefs.chartZoom, [layout]: scale};
     delete state.prefs.chartScale;
     savePrefs();
-    toast('Chart zoom: ' + Math.round(scale * 100) + '%');
+    if(settings.open) syncSettings();
+    else toast('Chart zoom: ' + Math.round(scale * 100) + '%');
   }
 }
 applyChartScale();
@@ -4867,12 +5008,107 @@ for (const layout of [phoneLayout, desktopLayout]) layout.addEventListener('chan
 dom.btnZoomDown.addEventListener('click', () => applyChartScale(-.1));
 dom.btnZoomUp.addEventListener('click', () => applyChartScale(.1));
 
-/* ── Mobile overflow controls toggle ── */
-dom.btnMoreCtrls?.addEventListener('click', () => {
+/* Mobile player — move the original controls, keeping their handlers and state. */
+const mobilePlayer = matchMedia('(max-width:900px)');
+const settings = $('mobile-settings');
+const playerTip = $('player-tip');
+const controls = [
+  ['sheet-trans', $('ui-trans').parentElement],
+  ['sheet-speed', $('scroll-speed').parentElement],
+  ['sheet-size', $('btn-zoom-up').parentElement],
+  ['sheet-bpm', $('btn-bpm-up').parentElement],
+  ['sheet-click', dom.btnMetro],
+  ['sheet-notation', $('notation').parentElement],
+  ['sheet-lyrics', $('lyrics-tools')],
+  ['sheet-edit', dom.btnEdit]
+].map(([slot, node])=>{
+  const marker=document.createComment(slot);
+  node.before(marker);
+  return {slot:$(slot),node,marker};
+});
+const zoomOutput=document.createElement('output');
+const bpmOutput=document.createElement('output');
+function syncSettings(){
+  if (!settings.open) return;
+  $('sheet-song').textContent=[dom.uiTitle.textContent,dom.uiArtist.textContent].filter(Boolean).join(' · ');
+  bpmOutput.textContent=dom.uiBpm.textContent;
+  zoomOutput.textContent=Math.round(Number(document.documentElement.style.getPropertyValue('--chart-scale')||1)*100)+'%';
+  dom.btnMetro.querySelector('span').textContent=dom.btnMetro.getAttribute('aria-pressed')==='true'?'On':'Off';
+}
+function dismissPlayerTip(){
+  playerTip.hidden=true;
+  dom.btnMoreCtrls.removeAttribute('aria-describedby');
+}
+function maybeShowPlayerTip(){
+  if (!mobilePlayer.matches || !currentSong() || settings.open || state.scrolling ||
+      dom.sidebar.classList.contains('open') || document.querySelector('dialog[open],.modal-overlay.active')) return;
+  try { if(localStorage.getItem('riff.mobileSettingsTip.v1')) return; } catch {}
+  if (playerTip.dataset.shown) return;
+  dismissMenuTip(false);
+  playerTip.hidden=false;
+  playerTip.dataset.shown='true';
+  dom.btnMoreCtrls.setAttribute('aria-describedby','player-tip-text');
+  try {localStorage.setItem('riff.mobileSettingsTip.v1','1');} catch {}
+  setTimeout(dismissPlayerTip,10000);
+}
+$('player-tip-dismiss').onclick=dismissPlayerTip;
+function resetSettingsButton(){
+  dom.btnMoreCtrls.setAttribute('aria-expanded','false');
+  dom.btnMoreCtrls.classList.remove('active');
+}
+function layoutPlayer(){
+  const mobile=mobilePlayer.matches;
+  if(settings.open) settings.close();
+  dom.controlsSecondary.classList.remove('open');
+  resetSettingsButton();
+  for(const {slot,node,marker} of controls){
+    if(mobile) slot.append(node);
+    else marker.after(node);
+  }
+  const more=dom.btnMoreCtrls;
+  more.setAttribute('aria-controls',mobile?'mobile-settings':'controls-secondary');
+  more.setAttribute('aria-label',mobile?'Playback settings':'More stage controls');
+  more.title=mobile?'Playback settings':'BPM, Zoom, Video & Edit';
+  if(mobile){
+    more.setAttribute('aria-haspopup','dialog');
+    $('btn-zoom-up').before(zoomOutput);
+    $('btn-bpm-up').before(bpmOutput);
+    dom.btnEdit.querySelector('span').textContent='Edit song';
+    maybeShowPlayerTip();
+  }else{
+    more.removeAttribute('aria-haspopup');
+    zoomOutput.remove();
+    bpmOutput.remove();
+    dom.btnMetro.querySelector('span').textContent='Click';
+    dom.btnEdit.querySelector('span').textContent='Edit';
+    dismissPlayerTip();
+  }
+  presentVideo();
+}
+function openSettings(){
+  dismissPlayerTip();
+  settings.showModal();
+  settings.scrollTop=0;
+  syncSettings();
+  dom.btnMoreCtrls.setAttribute('aria-expanded','true');
+}
+settings.addEventListener('close',resetSettingsButton);
+settings.addEventListener('click',e=>{
+  if(e.target!==settings) return;
+  const rect=settings.getBoundingClientRect();
+  if(e.clientX<rect.left || e.clientX>rect.right || e.clientY<rect.top) settings.close();
+});
+dom.btnMoreCtrls.addEventListener('click', () => {
+  if(mobilePlayer.matches) return openSettings();
   const open = dom.controlsSecondary.classList.toggle('open');
   dom.btnMoreCtrls.setAttribute('aria-expanded', String(open));
   dom.btnMoreCtrls.classList.toggle('active', open);
 });
+const settingsObserver=new MutationObserver(syncSettings);
+settingsObserver.observe(dom.uiBpm,{childList:true});
+settingsObserver.observe(dom.btnMetro,{attributes:true,attributeFilter:['aria-pressed']});
+mobilePlayer.addEventListener('change',layoutPlayer);
+layoutPlayer();
 
 /* ── Sample charts for first-run empty stage ── */
 dom.emptySample?.addEventListener('click', () => {
@@ -4952,7 +5188,7 @@ function applyShareLinkOnLoad() {
    KEYBOARD SHORTCUTS
 ══════════════════════════════════════════════════════════════ */
 function onKey(e) {
-  if ($('backups').open || $('scale-ref').open) return;
+  if ($('backups').open || $('scale-ref').open || settings.open) return;
   // Ignore when typing in form fields
   const tag = (e.target && e.target.tagName) || '';
   const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
