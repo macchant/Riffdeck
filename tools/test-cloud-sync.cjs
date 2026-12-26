@@ -42,7 +42,9 @@ const storeStub = [
         if (/firebase|firestore|identitytoolkit/.test(url)) issues.push('unexpected external request');
         return r.abort();
       });
+      await require('./workspace-assets.cjs')(p);
       await p.goto(origin+'/?library=personal');
+      await p.click('#library-actions summary');
       await p.waitForSelector('#backup-open');
       if (seed) await p.evaluate(()=>saveSong({id:'demo',title:'First',content:'[D]test'},true));
       await p.click('#backup-open');

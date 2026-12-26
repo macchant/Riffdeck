@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
     page.setDefaultTimeout(4000);
     await page.route('**/*', r => r.request().url().startsWith('http://localhost:8123/')
       && r.request().resourceType() === 'document' ? r.fulfill({path:'index.html'}) : r.abort());
+    await require('./workspace-assets.cjs')(page);
     await page.goto('http://localhost:8123/?library=personal');
     const content = '[C]test line\n'.repeat(160);
     await page.click('#btn-add-song');
@@ -36,6 +37,7 @@ const assert = require('node:assert/strict');
     await page.click('#editor-save');
     const id = () => page.evaluate(()=>currentSong().youtube_id);
     assert.equal(await id(),'abcdefghijk');
+    await page.click('#library-actions summary');
     await page.click('#btn-import');
     await page.setInputFiles('#import-file',{name:'chart.json',mimeType:'application/json',
       buffer:Buffer.from(JSON.stringify({songs:[{title:'Fixture',content,youtube_id:''}]}))});

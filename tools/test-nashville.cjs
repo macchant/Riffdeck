@@ -8,6 +8,7 @@ const {chromium}=require('playwright');
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.route('**/*',r=>r.request().url().startsWith('http://localhost:8123/?')?r.fulfill({path:'index.html'}):r.abort());
+  await require('./workspace-assets.cjs')(p);
   await p.goto('http://localhost:8123/?library=personal');
   await p.evaluate(()=>localStorage.setItem('riff.personal.prefs',JSON.stringify({chartScale:1.45})));
   await p.reload();
@@ -48,7 +49,7 @@ const {chromium}=require('playwright');
     await p.evaluate(t=>setTheme(t),theme);
     const weights=await p.evaluate(()=>['.syl-chord','.syl-lyric'].map(selector=>
       getComputedStyle(document.querySelector('#ui-tabs '+selector)).fontWeight));
-    assert.deepEqual(weights,[theme==='dark'?'700':'900','400']);
+    assert.deepEqual(weights,['700','400']);
   }
   await p.selectOption('#notation','numbers');
   const expected=['1','5/7','6m','4maj⁷','2m⁷','5⁷'];

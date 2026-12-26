@@ -14,6 +14,7 @@ if(u.hostname==='localhost'&&['/','/vendor/latin.js','/vendor/jp-readings.js'].i
 if(/firebase/.test(u.href))errors.push('Firebase');
 return r.abort();
 });
+await require('./workspace-assets.cjs')(p);
 await p.goto('http://localhost:8123/?library=personal');
 const items=[
 {title:'A',language:'ja',content:'[Verse 1]\n[C]君と[G]歩いた道\nこんにちは\n[Am] [F]\nカタカナ'},
@@ -23,8 +24,12 @@ const items=[
 {title:'E',content:'[A]こんにちは [G]せかい',romanization:'Konnichiwa |sekai'},
 {title:'F',language:'ko',content:'[D]saranghae',originalLyrics:'사랑해'}
 ];
+await p.click('#library-actions summary');
 await p.click('#btn-import');await p.setInputFiles('#import-file',{name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(items))});await p.click('#import-run');
-const mode=m=>p.click('[data-lyrics="'+m+'"]'), chart=()=>p.locator('#ui-tabs').innerText(),song=i=>p.locator('.song-row').nth(i).click();
+async function showView(){
+  if(!await p.isVisible('#view-size')) await p.click('#view-options summary');
+}
+const mode=async m=>{await showView();await p.click('[data-lyrics="'+m+'"]');await p.keyboard.press('Escape')}, chart=()=>p.locator('#ui-tabs').innerText(),song=i=>p.locator('.song-row').nth(i).click();
 await mode('both');await p.waitForSelector('.reading');
 assert.equal(await p.locator('.reading').count(),3);
 assert.match(await chart(),/kimi to aruita michi/);assert.match(await chart(),/aruita/);assert.match(await chart(),/katakana/);

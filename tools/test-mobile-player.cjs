@@ -18,6 +18,7 @@ const { chromium } = require('playwright');
       }
       return r.abort();
     });
+    await require('./workspace-assets.cjs')(p);
     await p.goto('http://localhost:8123/?library=personal');
     const load=()=>p.evaluate(()=>{
       const song={id:'demo',title:'A Very Long Song Name',artist:'The Touring Musicians',key:'Am',bpm:96,

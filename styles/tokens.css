@@ -1,0 +1,84 @@
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../assets/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../assets/fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../assets/fonts/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../assets/fonts/ibm-plex-mono-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --bg-0:#101112; --bg-1:#171819; --bg-2:#262729; --bg-3:#323335; --bg-4:#48494a;
+  --line:#303132; --line-2:#494a4b;
+  --fg-0:#fff; --fg-1:#f5f5f4; --fg-2:#cacac8; --fg-3:#b9b9b6; --fg-4:#a5a5a3;
+  --amber:#ffc447;
+  --acc:#b89aff; --acc-2:#cbb5ff; --acc-3:var(--acc);
+  --acc-bg:#292338; --acc-bd:#69528f;
+  --brand-ink:#a77aff; --play-fill:var(--acc); --track-fill:var(--acc);
+  --chart-chord:var(--amber); --chart-playing:#ed6226;
+  --on-accent:#171717;
+  --ok:#10b981; --warn:#f59e0b; --err:#ef4444;
+  --chart-scale: 1;
+
+  /* Geometry */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r:    8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+
+  /* Touch */
+  --touch: 40px;
+  --touch-lg: 44px;
+  --nav-h: 56px;
+  --bottom-bar-h: 0px;
+
+  /* Shadows */
+  --sh-1: 0 1px 2px rgba(0,0,0,.4);
+  --sh-2: 0 4px 16px rgba(0,0,0,.35);
+  --sh-3: 0 12px 40px rgba(0,0,0,.5);
+
+  /* Motion */
+  --ease: cubic-bezier(.22,.61,.36,1);
+}
+
+
+:root[data-theme="light"] {
+  --bg-0:#fafaf9; --bg-1:#f1f1ef; --bg-2:#e7e7e4; --bg-3:#d7d7d3; --bg-4:#a6a6a2;
+  --line:#dfdfdc; --line-2:#c6c6c2;
+  --fg-0:#171717; --fg-1:#171717; --fg-2:#444442; --fg-3:#545452; --fg-4:#60605e;
+  --acc:#6d28d9; --acc-2:#5b21b6; --brand-ink:var(--acc);
+  --acc-bg:#ede7f9; --acc-bd:#a48bce;
+  --chart-chord:#6d28d9; --chart-playing:#ad4000;
+  --on-accent:#fff;
+  --ok: #047857;
+  --warn: #92400e;       /* Darker amber — readable on --bg-2 */
+  --err: #b91c1c;
+  --sh-1: 0 1px 2px rgba(0,0,0,.08);
+  --sh-2: 0 4px 16px rgba(0,0,0,.1);
+  --sh-3: 0 12px 40px rgba(0,0,0,.15);
+}
