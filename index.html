@@ -160,7 +160,7 @@
     color: #111827 !important;
   }
   [data-theme="light"] .track-meta-line {
-    color: #4b5563 !important;
+    color: var(--acc) !important;
   }
   [data-theme="light"] .track-pill {
     background: #ffffff !important;
@@ -1705,8 +1705,6 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
 :root:not([data-theme=light]) .track-pill{background:none;border:none;box-shadow:none;padding:0 6px}
 :root:not([data-theme=light]) .track-pill .val{font-size:16px;text-shadow:none}
 :root:not([data-theme=light]) .track-pill .label{color:var(--fg-2);opacity:1}
-:root:not([data-theme=light]) .track-meta-line{font-weight:400}
-:root:not([data-theme=light]) .track-title-display{letter-spacing:-.025em}
 :root:not([data-theme=light]) .chart .syl-chord{
   font:700 1.02em/1.28 var(--font-mono);
   color:var(--fg-1); text-shadow:none;
@@ -1734,15 +1732,18 @@ body>header,.sidebar,.dock{background:var(--bg-1)}
 .brand-mark:before{content:'';background:var(--brand-ink);width:7px;height:21px;border-radius:2px;transform:skew(-24deg);box-shadow:-10px 5px var(--brand-ink),10px -4px var(--brand-ink)}
 .brand-mark em{display:none}
 .brand,.brand em{color:var(--fg-0);font-size:22px;font-style:normal;letter-spacing:-.8px}
+.brand em{color:var(--brand-ink);font-weight:800}
 .sidebar{width:260px}
 .song-row.active,.library-tabs a[aria-current=page],.lyrics-switch button[aria-pressed=true]{background:var(--acc-bg);color:var(--acc)}
 .song-row.active::before{background:var(--brand-ink)}
 .track-head{position:static;background:transparent;padding:22px var(--gutter);box-shadow:none;border-top:0}
 .track-head-top{display:flex;align-items:center;margin:0;gap:18px}
 .album3{width:104px;height:104px;object-fit:cover;border-radius:13px}
-.song3{min-width:0;flex:1;display:flex;flex-direction:column-reverse;gap:5px}
-.track-head .track-title-display{font:700 clamp(23px,2.2vw,38px)/1.2 var(--font-ui);color:var(--fg-0);letter-spacing:-.04em;overflow-wrap:anywhere}
-.track-head .track-meta-line{font-size:16px;letter-spacing:0;text-transform:none;color:var(--fg-2);margin:0}
+.song3{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.track-head .track-title-display{font:800 clamp(24px,2.3vw,38px)/1.14 var(--font-ui);color:var(--fg-0);letter-spacing:-.035em;overflow-wrap:anywhere;text-wrap:balance;margin:0}
+.track-head .track-meta-line{display:flex;align-items:center;gap:9px;font:600 14px/1.4 var(--font-ui);letter-spacing:.035em;text-transform:none;color:var(--acc);margin:0;overflow-wrap:anywhere}
+.track-head .track-meta-line:empty{display:none}
+.track-meta-line::before{content:'';flex:none;width:18px;height:16px;background:var(--acc);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cpath stroke='black' stroke-width='2' stroke-linecap='round' d='M1 7v2M5 4v8M9 1v14M13 5v6M17 7v2'/%3E%3C/svg%3E") center/contain no-repeat}
 .track-pill .val,.track-pill.accent .val{color:var(--fg-1);text-shadow:none}
 .chart-bar,.notation-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .chart-bar{padding:10px var(--gutter);border-bottom:1px solid var(--line)}
@@ -1811,7 +1812,8 @@ body>header,.sidebar,.dock{background:var(--bg-1)}
 #number-note{font-size:11px}
 #number-note:empty{display:none}
 #notation{padding:6px;font-size:12px}
-.track-head .track-title-display{font-size:18px}
+.track-head .track-title-display{font-size:20px}
+.track-head .track-meta-line{font-size:12px}
 .track-head-top{display:grid;grid-template-columns:1fr auto;gap:4px}
 .track-pills{grid-column:1;gap:12px}
 #stage-toggle{grid-row:1/3;grid-column:2}
@@ -1888,6 +1890,12 @@ body>header{min-height:54px;gap:8px}
 #scale-detail b{display:block;margin:8px 0;font:600 16px var(--font-mono)}
 #shape-next{min-height:42px;font-weight:600}
 #scale-guitar{width:100%;max-height:210px;font:600 13px var(--font-mono)}
+#scale-ref.single-chord{width:min(425px,96vw)}
+#scale-ref.single-chord #scale-degrees,#scale-ref.single-chord #scale-chord{display:none}
+#scale-ref.single-chord #scale-detail{clear:both;margin-top:14px}
+.chart button.syl-chord{padding:0;text-align:left;align-items:flex-start;position:relative}
+.chart button.syl-chord::before{content:'';position:absolute;inset:-4px 0 0 -2px}
+.chart button.syl-chord:is(:hover,:focus-visible){text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:.18em}
 }
 @media print{#scale-ref{display:none}}
 </style>
@@ -2004,7 +2012,7 @@ body>header{min-height:54px;gap:8px}
         <img class="album3" alt="" src="icons/wave.png">
         <div class="song3">
           <div class="track-meta-line" id="ui-artist"></div>
-          <div class="track-title-display" id="ui-title">Welcome to RiffDeck</div>
+          <h1 class="track-title-display" id="ui-title">Welcome to RiffDeck</h1>
         </div>
         <div class="track-pills">
           <button type="button" class="track-pill accent" id="pill-key" aria-haspopup="dialog" aria-controls="scale-ref" title="Scale, diatonic chords and guitar positions" disabled>
@@ -3172,14 +3180,11 @@ function transposeNote(note, steps, useFlats = false) {
 }
 function transposeChord(chord, steps, useFlats = false) {
   if (!steps) return chord;
-  const m = chord.match(/^([A-G][#b]?)(.*)$/i);
+  const m = chord.replaceAll('♭','b').replaceAll('♯','#').match(/^([A-G][#b]?)(.*)$/i);
   if (!m) return chord;
   let root = transposeNote(m[1], steps, useFlats);
   let mod = m[2] || '';
-  if (mod.includes('/')) {
-    const [pre, post] = mod.split('/');
-    mod = pre + '/' + transposeNote(post, steps, useFlats);
-  }
+  mod = mod.replace(/\/([A-G][#b]?)$/i, (_,bass)=>'/'+transposeNote(bass,steps,useFlats));
   return root + mod;
 }
 
@@ -3275,6 +3280,18 @@ function guitarShapes({pc, quality}) {
     return shape.map(n => n == null ? null : n+fret);
   }).sort((a,b) => Math.max(...a)-Math.max(...b));
 }
+function showShapes(shapes) {
+  let position = 0;
+  $('scale-guitar').style.display = shapes.length ? '' : 'none';
+  $('shape-next').hidden = shapes.length < 2;
+  $('shape-frets').textContent = shapes.length ? '' : 'No verified fingering for this chord.';
+  if (!shapes.length) return;
+  drawGuitar(shapes[0]);
+  $('shape-next').onclick = () => {
+    position = (position+1)%shapes.length;
+    drawGuitar(shapes[position]);
+  };
+}
 function drawGuitar(frets) {
   const first = Math.max(1,Math.min(...frets.filter(n => n != null)));
   const label = frets.map(n => n ?? '×').join(' ');
@@ -3299,6 +3316,7 @@ function drawGuitar(frets) {
 $('pill-key').onclick = () => {
   const degrees = scaleDegrees(dom.uiKey.textContent);
   if (!degrees.length) return;
+  $('scale-ref').classList.remove('single-chord');
   const minor = degrees[0].quality === 'm';
   $('scale-title').textContent = degrees[0].note + (minor ? ' natural minor' : ' major');
   $('scale-base').textContent = 'Nashville 1 = '+degrees.find(d=>d.number===1).note+' · Select a chord';
@@ -3310,13 +3328,7 @@ $('pill-key').onclick = () => {
     $('scale-chord').textContent = d.chord;
     $('scale-function').textContent = ['Tonic','Supertonic','Mediant','Subdominant','Dominant','Submediant',minor?'Subtonic':'Leading tone'][i];
     $('scale-tones').textContent = [0,2,4].map(n=>degrees[(i+n)%7].note).join(' · ');
-    const shapes = guitarShapes(d);
-    drawGuitar(shapes[0]);
-    let position = 0;
-    $('shape-next').onclick = () => {
-      position = 1 - position;
-      drawGuitar(shapes[position]);
-    };
+    showShapes(guitarShapes(d));
   }
   degrees.forEach((d,i)=>{
     const button = document.createElement('button');
@@ -3348,6 +3360,136 @@ function numberedChord(symbol,key,roman=false) {
   }
   // Superscript extensions distinguish e.g. degree 1 with a seventh from 17.
   return root+quality.replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[+d])+(m[3]?'/'+degree(m[3]):'');
+}
+// Semitone offsets from the written root. Do not substitute a basic triad
+// for a chord with unknown alterations.
+const chordIntervals = new Map(Object.entries({
+  '':[0,4,7], m:[0,3,7], dim:[0,3,6], aug:[0,4,8], 5:[0,7],
+  sus2:[0,2,7], sus4:[0,5,7], 6:[0,4,7,9], m6:[0,3,7,9],
+  7:[0,4,7,10], m7:[0,3,7,10], maj7:[0,4,7,11], mMaj7:[0,3,7,11],
+  dim7:[0,3,6,9], m7b5:[0,3,6,10], '7sus4':[0,5,7,10],
+  '7sus2':[0,2,7,10], add9:[0,4,7,2], madd9:[0,3,7,2],
+  9:[0,4,7,10,2], m9:[0,3,7,10,2], maj9:[0,4,7,11,2],
+  '7b9':[0,4,7,10,1], '7#9':[0,4,7,10,3], '6/9':[0,4,7,9,2]
+}));
+function chartChord(symbol) {
+  const m = /^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/.exec(symbol.replaceAll('♭','b').replaceAll('♯','#'));
+  if (!m) return null;
+  const quality = m[2].replace(/^min/,'m').replace(/^M|^Δ/,'maj').replace(/^°/,'dim')
+    .replace(/^ø7?$/,'m7b5').replace(/^\+$/,'aug').replace(/^maj$/,'').replace(/sus$/,'sus4');
+  const intervals = chordIntervals.get(quality);
+  if (!intervals) return null;
+  const root = NOTE_MAP[m[1].toUpperCase()], bass = NOTE_MAP[(m[3]||m[1]).toUpperCase()];
+  const tones = intervals.map(i=>(root+i)%12);
+  if (!tones.includes(bass)) tones.push(bass);
+  // Spell extensions by scale degree (C7 has Bb, not A#).
+  const letters='CDEFGAB';
+  const notes=intervals.map((interval,i)=>{
+    let degree=[0,0,1,2,2,3,4,4,4,5,6,6][interval];
+    if (quality==='dim7' && interval===9) degree=6;
+    if (quality==='7#9' && i===4) degree=1;
+    if (quality==='7b9' && i===4) degree=1;
+    const letter=letters[(letters.indexOf(m[1][0])+degree)%7];
+    const delta=(root+interval-NOTE_MAP[letter]+18)%12-6;
+    return letter+(delta<0?'b':'#').repeat(Math.abs(delta));
+  });
+  if (tones.length>notes.length) notes.push(m[3]);
+  return {tones,bass,notes,quality};
+}
+
+// Search only on tap. Require the indicated bass, all tones, and a four-fret reach.
+function chartShapes({tones,bass,quality}) {
+  const pc=tones[0];
+  if (quality==='5' && pc===bass) {
+    return [4,9].map((root,i)=>{
+      const f=(pc-root+12)%12;
+      return i ? [null,f,f+2,f+2,null,null] : [f,f+2,f+2,null,null,null];
+    }).sort((a,b)=>a[1]-b[1]);
+  }
+  if (pc===bass && ['', 'm', 'dim'].includes(quality)) {
+    const shapes=guitarShapes({pc,quality});
+    const open=new Map([
+      ['0','x32010'],['2','xx0232'],['7','320003'],['2m','xx0231']
+    ]).get(pc+quality);
+    if (open) shapes.unshift([...open].map(n=>n==='x'?null:Number(n)));
+    return shapes.slice(0,2);
+  }
+  const tuning = [40,45,50,55,59,64];
+  const candidates = new Map();
+  const frets = Array(6).fill(null);
+  for (let start=1;start<=12;start++) {
+    const options = tuning.map(open=>[0,start,start+1,start+2,start+3].filter(f=>tones.includes((open+f)%12)));
+    function search(i, heard, lowest) {
+      if (heard.size+6-i < tones.length) return;
+      if (i===6) {
+        if (heard.size!==tones.length) return;
+        const pressed = frets.filter(f=>f>0);
+        if (!pressed.length || (start>1 && frets.includes(0))) return;
+        const low = Math.min(...pressed), high = Math.max(...pressed);
+        const strings = frets.filter(f=>f!==null).length;
+        if (strings<3) return;
+        // Count a barre only when no lower fretted or open string interrupts it.
+        let fingers = 0;
+        for (const f of new Set(pressed)) {
+          let held = false;
+          for (const n of frets) {
+            if (n===null || n<f) held=false;
+            if (n===f && !held) {fingers++;held=true;}
+          }
+        }
+        if (fingers>4) return;
+        const score=high + fingers + pressed.length*.4 + (6-strings)*1.5 + (high-low)*.5;
+        const prev=candidates.get(low);
+        if (!prev || score<prev.score) candidates.set(low,{score,frets:frets.slice()});
+        return;
+      }
+      frets[i]=null;
+      if (!heard.size) search(i+1,heard);
+      if (heard.size===tones.length) {
+        frets.fill(null,i);
+        search(6,heard,lowest);
+      }
+      for (const f of options[i]) {
+        const pc=(tuning[i]+f)%12;
+        if (!heard.size && pc!==bass) continue;
+        const pitch=tuning[i]+f;
+        if (pitch<lowest) continue;
+        frets[i]=f;
+        search(i+1,new Set([...heard,pc]),lowest??pitch);
+      }
+      frets[i]=null;
+    }
+    search(0,new Set());
+  }
+  const shapes=[...candidates.values()].sort((a,b)=>a.score-b.score).map(c=>c.frets);
+  if (quality==='' && pc===2 && bass===6) shapes[0]=[2,null,0,2,3,2];
+  if (quality==='' && pc===7 && bass===11) shapes[0]=[null,2,0,0,0,3];
+  return shapes.slice(0,2);
+}
+dom.uiTabs.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-guitar]');
+  if (!button) return;
+  const symbol=button.dataset.guitar;
+  const chord=chartChord(symbol);
+  if (state.scrolling) stopScroll();
+  $('scale-ref').classList.add('single-chord');
+  $('scale-title').textContent=symbol;
+  $('scale-base').textContent='Guitar positions';
+  $('scale-function').textContent=chord?'Chord tones':'';
+  $('scale-tones').textContent=chord?chord.notes.join(' · '):'';
+  showShapes(chord?chartShapes(chord):[]);
+  $('scale-ref').showModal();
+});
+$('scale-ref').addEventListener('click',e=>{
+  if (e.target!==e.currentTarget) return;
+  const r=e.target.getBoundingClientRect();
+  if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) e.target.close();
+});
+function chordButton(original,chord) {
+  const label=chordMarkup(original,chord);
+  if (!/^[A-G]/.test(chord)) return '<span class="syl-chord">'+label+'</span>';
+  const safe=escHtml(chord);
+  return '<button type="button" class="syl-chord" data-guitar="'+safe+'" aria-haspopup="dialog" title="Guitar positions · '+safe+'">'+label+'</button>';
 }
 function chordMarkup(original,chord) {
   if(!chord) return '';
@@ -3454,7 +3596,7 @@ function renderChartLine(line, useFlats = false) {
       continue;
     }
     const chord = t.chord ? transposeChord(t.chord, state.transpose, useFlats) : '';
-    html += `<span class="syl"><span class="syl-chord">${chordMarkup(t.chord,chord)}</span><span class="syl-lyric">${escHtml(t.lyric || ' ')}</span></span>`;
+    html += `<span class="syl">${chordButton(t.chord,chord)}<span class="syl-lyric">${escHtml(t.lyric || ' ')}</span></span>`;
   }
   html += '</div>';
   return html;
@@ -3595,7 +3737,7 @@ async function displayLyrics(song, useFlats) {
       if(parts.length===gloss.length && parts.every(part=>/^\[[^\]]+\]/.test(part))){
         return '<div class="lyric-pair aligned"><div class="line">'+parts.map((part,i)=>{
           const close=part.indexOf(']'), ch=part.slice(1,close);
-          return '<span class="syl"><span class="syl-chord">'+chordMarkup(ch,transposeChord(ch,state.transpose,useFlats))+'</span><span class="syl-lyric">'+escHtml(part.slice(close+1).trim())+'</span><span class="reading">'+escHtml(gloss[i].trim())+'</span></span>';
+          return '<span class="syl">'+chordButton(ch,transposeChord(ch,state.transpose,useFlats))+'<span class="syl-lyric">'+escHtml(part.slice(close+1).trim())+'</span><span class="reading">'+escHtml(gloss[i].trim())+'</span></span>';
         }).join('')+'</div></div>';
       }
     }
@@ -4843,7 +4985,7 @@ function onKey(e) {
     return;
   }
 
-  if (inField || document.body.inert) return;
+  if (inField || document.body.inert || (e.key===' ' && e.target.closest?.('button[data-guitar]'))) return;
 
   // ? — show shortcuts
   if (e.key === '?' || (e.shiftKey && e.key === '/')) { e.preventDefault(); openShortcuts(); return; }

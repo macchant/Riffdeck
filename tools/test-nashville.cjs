@@ -16,6 +16,34 @@ const {chromium}=require('playwright');
     loadSong('1');
   });
   const chords=()=>p.locator('#ui-tabs .syl-chord').allTextContents();
+  const buttons=p.locator('#ui-tabs button[data-guitar]');
+  await buttons.nth(1).click();
+  assert.equal(await p.textContent('#scale-title'),'D/F#');
+  assert.equal(await p.textContent('#shape-frets'),'2 × 0 2 3 2');
+  await p.click('#shape-next');
+  assert.notEqual(await p.textContent('#shape-frets'),'2 × 0 2 3 2');
+  await p.keyboard.press('Escape');
+  assert.equal(await buttons.nth(1).evaluate(el=>el===document.activeElement),true);
+  await buttons.nth(3).press('Space');
+  assert.equal(await p.textContent('#scale-tones'),'C · E · G · B');
+  await p.click('#scale-ref form button');
+  const invalidShapes=await p.evaluate(()=>{
+    const errors=[];
+    for(const quality of chordIntervals.keys()) for(const root of SHARP_NOTES) {
+      const symbol=root+quality;
+      const chord=chartChord(symbol);
+      const shapes=chartShapes(chord);
+      if(!shapes.length) errors.push(symbol);
+      for(const shape of shapes){
+        const pitches=shape.flatMap((n,i)=>n===null?[]:[[40,45,50,55,59,64][i]+n]);
+        const actual=new Set(pitches.map(n=>n%12));
+        if(Math.min(...pitches)%12!==chord.bass || actual.size!==chord.tones.length ||
+          !chord.tones.every(n=>actual.has(n))) errors.push(symbol);
+      }
+    }
+    return errors;
+  });
+  assert.deepEqual(invalidShapes,[]);
   for(const theme of ['dark','light']){
     await p.evaluate(t=>setTheme(t),theme);
     const weights=await p.evaluate(()=>['.syl-chord','.syl-lyric'].map(selector=>
@@ -27,7 +55,12 @@ const {chromium}=require('playwright');
   assert.deepEqual(await chords(),expected);
   await p.click('#btn-trans-up');
   assert.deepEqual(await chords(),expected);
+  await buttons.nth(1).click();
+  assert.equal(await p.textContent('#scale-title'),'Eb/G');
+  assert.equal(await p.isVisible('#scale-degrees'),false);
+  await p.keyboard.press('Escape');
   await p.click('#pill-key');
+  assert.equal(await p.isVisible('#scale-degrees'),true);
   assert.equal(await p.textContent('#scale-title'),'Ab major');
   assert.deepEqual(await p.locator('#scale-degrees strong').allTextContents(),['Ab','Bbm','Cm','Db','Eb','Fm','G°']);
   await p.locator('#scale-degrees button').last().click();
@@ -57,6 +90,9 @@ const {chromium}=require('playwright');
   assert.deepEqual((await chords()).slice(0,3),['I','V/7','vi']);
   await p.selectOption('#notation','both');
   assert.deepEqual(await p.locator('.degree').allTextContents(),expected);
+  await p.locator('.degree').first().click();
+  assert.equal(await p.textContent('#scale-title'),'Ab');
+  await p.keyboard.press('Escape');
   assert.deepEqual(await p.evaluate(()=>['Bb','C','Dm'].map(c=>numberedChord(c,numberKey('Dm')))),['4','5','6m']);
   await p.click('#stage-toggle');
   assert.equal(await p.isVisible('body>header'),false);
