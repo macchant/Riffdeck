@@ -34,7 +34,8 @@ await song(1);assert.match(await chart(),/annyeonghaseyo/);
 await mode('both');assert.match(await chart(),/사랑해요/);assert.equal(await p.locator('.reading').count(),1);
 await song(2);assert.equal(await p.isDisabled('[data-lyrics="both"]'),true);await p.click('#btn-edit');await p.fill('#edit-reading','君と|歩いた道');await p.click('#editor-save');await mode('both');assert.match(await chart(),/君と/);assert.match(await chart(),/Kimi/);
 await song(3);assert.equal(await p.isVisible('#lyrics-tools'),false);
-await song(4);assert.match(await chart(),/Konnichiwa sekai/);
+await song(4);
+assert.deepEqual(await p.locator('#ui-tabs .aligned .reading').allTextContents(), ['Konnichiwa','sekai']);
 await song(5);assert.match(await chart(),/사랑해/);assert.match(await chart(),/saranghae/);
 await p.reload();await p.waitForSelector('.reading');assert.equal(await p.getAttribute('[data-lyrics="both"]','aria-pressed'),'true');
 for(const width of [320,360,390,768,1280]){

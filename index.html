@@ -208,14 +208,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Subtle dotted grid background + faint violet glow at the top */
-body::before {
-  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background-image:
-    radial-gradient(60% 35% at 50% 0%, rgba(139,92,246,.08) 0%, transparent 60%),
-    radial-gradient(rgba(255,255,255,.022) 1px, transparent 1px);
-  background-size: auto, 24px 24px;
-}
 
 button, input, textarea, select {
   font-family: inherit; font-size: inherit; color: inherit;
@@ -426,6 +418,7 @@ header {
 }
 .icon-btn:hover { background: var(--bg-2); color: var(--fg-0); }
 .icon-btn.active { background: var(--acc-bg); color: var(--acc-3); }
+a.icon-btn { text-decoration: none; }
 
 /* Theme toggle: sun/moon icon visibility */
 #btn-theme .icon-sun { display: block; }
@@ -1042,7 +1035,7 @@ iframe { width: 100%; height: 100%; border: 0; display: block; }
 .scroll-progress.active { opacity: 1; }
 .scroll-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--acc), var(--acc-3));
+  background: var(--acc-3);
   width: 100%;
   transform: scaleX(0);
   transform-origin: 0 0;
@@ -1693,6 +1686,190 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
   }
   h1, h2, h3 { page-break-after: avoid !important; }
 }
+
+@media screen{
+/* Stage Black: neutral surfaces, violet navigation, amber playing cues. */
+:root:not([data-theme=light]){
+  --bg-0:#101112; --bg-1:#151518; --bg-2:#202024; --bg-3:#2a2a30;
+  --bg-4:#404047; --line:#303035; --line-2:#47474f;
+  --fg-0:#fff; --fg-1:#f5f5f4; --fg-2:#c9c9d0; --fg-3:#b9b9c2; --fg-4:#aaaab4;
+  --acc:#b89aff; --acc-2:#7037db; --acc-3:#ffc447;
+  --acc-bg:#292338; --acc-bd:#5b487e;
+  --font-ui:'Segoe UI',system-ui,sans-serif;
+  --font-mono:Consolas,'JetBrains Mono',monospace;
+  --brand-ink:#a77aff; --play-fill:#f7f7f5; --track-fill:var(--acc);
+}
+:root:not([data-theme=light]) .album3{display:none}
+:root:not([data-theme=light]) .btn-primary{background:var(--acc-2);box-shadow:none}
+:root:not([data-theme=light]) .btn-primary:hover{background:#6226cb}
+:root:not([data-theme=light]) .song-row.active::before{display:none}
+:root:not([data-theme=light]) .track-pill{background:none;border:none;box-shadow:none;padding:0 6px}
+:root:not([data-theme=light]) .track-pill .val{font-size:16px;text-shadow:none}
+:root:not([data-theme=light]) .track-pill .label{color:var(--fg-2);opacity:1}
+:root:not([data-theme=light]) .track-meta-line{font-weight:400}
+:root:not([data-theme=light]) .track-title-display{letter-spacing:-.025em}
+:root:not([data-theme=light]) .chart .syl-chord{
+  font:700 1.02em/1.28 var(--font-mono);
+  color:var(--fg-1); text-shadow:none;
+}
+:root:not([data-theme=light]) .chart .syl-lyric{font-weight:600}
+:root:not([data-theme=light]) .chart .reading{color:#c9c9ce;font-weight:400}
+:root:not([data-theme=light]) .chart .degree{color:var(--acc);font-size:.74em}
+:root:not([data-theme=light]) .chart .section{color:var(--fg-2);letter-spacing:.16em}
+:root:not([data-theme=light]) .chart .reading-active .syl-chord,
+:root:not([data-theme=light]) .chart .reading-active.lyric-only{color:var(--acc-3)}
+:root:not([data-theme=light]) .chart .reading-active .syl-chord:not(:empty)::after{
+  content:'';position:absolute;right:.04em;bottom:.61em;width:.2em;height:.2em;
+  border-radius:50%;background:currentColor;
+}
+:root:not([data-theme=light]) .chart.dual .reading-active .syl-chord:not(:empty)::after{
+  bottom:.54em;
+}
+:root:not([data-theme=light]) .chart .syl-chord:not(:empty){position:relative;padding-right:.45em}
+:root[data-theme=light] .chart .reading-active .syl-chord{color:var(--acc)!important}
+
+:root{--gutter:clamp(22px,3.4vw,60px)}
+:root[data-theme=light]{--brand-ink:#006747;--play-fill:#79efc7;--track-fill:#63dcb7}
+body{background:var(--bg-0)}
+body>header,.sidebar,.dock{background:var(--bg-1)}
+.brand-mark{font-size:0;background:none;box-shadow:none;border:none;position:relative}
+.brand-mark:before{content:'';background:var(--brand-ink);width:7px;height:21px;border-radius:2px;transform:skew(-24deg);box-shadow:-10px 5px var(--brand-ink),10px -4px var(--brand-ink)}
+.brand-mark em{display:none}
+.brand,.brand em{color:var(--fg-0);font-size:22px;font-style:normal;letter-spacing:-.8px}
+.sidebar{width:260px}
+.song-row.active,.library-tabs a[aria-current=page],.lyrics-switch button[aria-pressed=true]{background:var(--acc-bg);color:var(--acc)}
+.song-row.active::before{background:var(--brand-ink)}
+.track-head{position:static;background:transparent;padding:22px var(--gutter);box-shadow:none;border-top:0}
+.track-head-top{display:flex;align-items:center;margin:0;gap:18px}
+.album3{width:104px;height:104px;object-fit:cover;border-radius:13px}
+.song3{min-width:0;flex:1;display:flex;flex-direction:column-reverse;gap:5px}
+.track-head .track-title-display{font:700 clamp(23px,2.2vw,38px)/1.2 var(--font-ui);color:var(--fg-0);letter-spacing:-.04em;overflow-wrap:anywhere}
+.track-head .track-meta-line{font-size:16px;letter-spacing:0;text-transform:none;color:var(--fg-2);margin:0}
+.track-pill .val,.track-pill.accent .val{color:var(--fg-1);text-shadow:none}
+.chart-bar,.notation-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chart-bar{padding:10px var(--gutter);border-bottom:1px solid var(--line)}
+.chart-bar #lyrics-tools{background:transparent;padding:0;border:0;flex:0 1 auto}
+.notation-wrap{margin-left:auto}
+#number-note{color:var(--fg-2);font-size:13px}
+#notation{width:auto;padding:8px 12px;background:var(--bg-1);border:1px solid var(--line);color:var(--fg-1);border-radius:8px;cursor:pointer}
+.tab-panel{padding:22px var(--gutter) 90px}
+.chart{font-size:calc(clamp(18px,1.55vw,24px)*var(--chart-scale,1))}
+.chart .section,.chart .section[data-kind]{background:none;color:var(--acc);display:flex;gap:16px;align-items:center;padding:0;border:0;font-size:13px;margin:26px 0 18px}
+.chart .section:first-child{margin-top:3px}
+.chart .section:after{content:"";flex:1;height:1px;background:var(--line)}
+.chart .syl-chord{color:var(--fg-0);font:700 .91em/1.4 var(--font-ui);text-shadow:none}
+.chart .syl-chord:not(:empty){padding-right:.36em}
+.chart.dual .syl-chord{height:2.6em;display:flex;flex-direction:column;justify-content:end}
+.degree{font-size:.8em;color:var(--acc);letter-spacing:.04em}
+.chart .reading{font-size:.81em;color:var(--fg-2)}
+.lyric-pair{margin-bottom:1.12em}
+.lyric-pair .syl:has(.syl-chord:not(:empty)){margin-right:.4em}
+#chart-nav{width:178px;overflow:auto;padding:52px 12px 28px 0}
+#chart-nav:empty{display:none}
+#chart-nav button{position:relative;display:block;border-left:1px solid var(--line);padding:13px 6px 13px 20px;text-align:left;color:var(--fg-2);font-size:14px;margin-left:7px;width:calc(100% - 7px);overflow-wrap:anywhere}
+#chart-nav button:before{content:"";position:absolute;width:8px;height:8px;left:-4px;border-radius:50%;top:calc(50% - 4px);background:var(--fg-3)}
+#chart-nav button[aria-current=true],#chart-nav button:hover{color:var(--acc)}
+#chart-nav button[aria-current=true]:before{background:var(--acc);transform:scale(1.45)}
+.dock{position:relative;border-top:1px solid var(--line);padding:16px 12px;flex-shrink:0}
+#position3{position:absolute;top:-7px;left:0;width:100%;height:12px;accent-color:var(--track-fill);padding:0;margin:0;cursor:pointer;border:0}
+.controls{justify-content:center;gap:12px;flex-wrap:wrap}
+.transport{display:flex;align-items:center;gap:7px}
+.transport button{width:34px;height:40px;color:var(--fg-1);display:grid;place-items:center}
+.transport svg{width:20px;fill:currentColor}
+.transport #btn-scroll-play{border-radius:50%;background:var(--play-fill);color:#071721;min-width:0;width:46px;height:46px}
+#scroll-action{font-size:0}
+#scroll-action:after{content:'▶';font-size:19px}
+.active #scroll-action:after{content:'Ⅱ'}
+#scroll-speed{font-size:13px;min-width:39px;text-align:center}
+.controls .ctrl{border-radius:9px}
+.controls .ctrl:has(#scroll-speed):before,.controls .ctrl:has(#ui-trans):before{content:'Speed';font-size:12px;padding-left:10px;color:var(--fg-2)}
+.controls .ctrl:has(#ui-trans):before{content:'Key'}
+#up-next{display:none}
+.performing>header,.performing .sidebar,.performing .album3,.performing .chart-bar,.performing #chart-nav,.performing .video-panel{display:none!important}
+.performing #up-next:not([hidden]){display:block;margin:0 auto 12px;color:var(--fg-2);max-width:95%;white-space:pre;text-overflow:ellipsis;overflow:hidden}
+.performing .track-head{padding-block:12px}
+@media(max-width:1199px){
+#chart-nav{display:none}
+.controls-secondary{display:none;width:100%;justify-content:center;gap:6px;flex-wrap:wrap}
+.controls-secondary.open{display:flex}
+.controls #btn-more-ctrls{display:flex;margin:0}
+}
+@media(max-width:900px){
+:root{--gutter:18px}
+.album3{width:66px;height:66px}
+.track-head{padding:12px var(--gutter)}
+.track-head-top{gap:10px}
+.track-head .track-title-display{font-size:21px}
+.track-head .track-meta-line{font-size:14px}
+.dock{padding:12px 6px max(12px,env(safe-area-inset-bottom))}
+.controls{gap:6px}
+.sidebar{width:min(320px,90vw)}
+}
+@media(max-width:620px){
+.album3,.controls .ctrl:before,#beat-dot{display:none}
+.chart-bar{gap:4px;padding:6px 12px}
+.lyrics-switch button{padding:0 7px;font-size:12px}
+.notation-wrap{gap:3px;flex-direction:column-reverse}
+#number-note{font-size:11px}
+#number-note:empty{display:none}
+#notation{padding:6px;font-size:12px}
+.track-head .track-title-display{font-size:18px}
+.track-head-top{display:grid;grid-template-columns:1fr auto;gap:4px}
+.track-pills{grid-column:1;gap:12px}
+#stage-toggle{grid-row:1/3;grid-column:2}
+.track-pills .track-pill{padding:0;background:none;border:none;font-size:12px}
+.controls .ctrl-btn{width:29px}
+.controls{gap:4px}
+.transport{width:100%;justify-content:center;gap:20px}
+.transport #btn-scroll-play{width:48px;height:48px}
+.dock{padding-top:10px}
+.chart .reading{font-size:15px}
+.chart .syl-lyric{font-size:1em}
+}
+@media(max-height:560px){.track-head{padding-block:4px}.album3{display:none}.transport{width:auto;gap:2px}.dock{padding-block:6px}.chart-bar{padding-block:2px}}
+}
+@media print{.dock,#stage-toggle,#chart-nav,.album3,.chart-bar{display:none!important}.dual .syl-chord{height:auto}.degree{display:block}}
+
+@media screen{
+#tools-toggle{display:none}
+.brand-wrap .brand-mark{display:grid;place-items:center;width:31px}
+body>header{min-height:62px}
+.chart .line.empty{min-height:.5em}
+#chart-nav button[aria-current=true]:before{background:var(--acc)}
+#ui-tabs .aligned .syl-lyric{letter-spacing:0}
+@media (max-width:620px){.header-right.expanded{max-width:95vw;flex-wrap:wrap}}
+@media (max-height:530px){.stage{overflow-y:auto}.stage .content{min-height:150px}}
+
+.chart .aligned .line{column-gap:1em;row-gap:.5em}
+.chart .aligned .syl{margin:0}
+.chart .aligned .syl-chord{margin:0!important}
+.chart .aligned .syl-lyric{font-weight:500}
+#position3{height:5px;top:-3px}
+#position3::-webkit-slider-runnable-track{background:var(--line);height:4px}
+#position3::-webkit-slider-thumb{margin-top:-6px}
+.ctrl[aria-label="Adjust BPM"]:before{content:'BPM';padding-left:8px;font-size:12px;color:var(--fg-2)}
+@media(min-width:1200px){
+.controls #btn-more-ctrls{display:none}
+.chart.multilingual{font-size:calc(clamp(22px,1.95vw,30px)*var(--chart-scale,1))}
+.track-head .album3{width:114px;height:114px}
+}
+@media(min-width:620px) and (max-width:1199px){.chart.multilingual{font-size:calc(24px*var(--chart-scale,1))}}
+@media(max-width:620px){
+body>header{min-height:54px;gap:8px}
+#tools-toggle{display:flex}
+.header-right:not(.expanded),.brand-wrap .brand-mark{display:none}
+.header-right.expanded{position:absolute;right:8px;top:95%;background:var(--bg-1);padding:8px;border:1px solid var(--line);border-radius:12px;z-index:80}
+.header-right.expanded .icon-btn{display:inline-flex}
+.search-wrap{min-width:0;flex:1}
+.setlist-switcher .setlist-switcher-btn{max-width:102px}
+.chart .aligned .line{column-gap:.68em}
+.chart .aligned .reading{font-size:.75em}
+.chart.multilingual{font-size:calc(clamp(17px,5vw,22px)*var(--chart-scale,1))}
+#stage-toggle span{display:block}
+.chart .aligned .syl{max-width:100%}
+}
+@media(max-width:380px){.chart-bar{justify-content:center}.notation-wrap{flex-direction:row;margin:auto}}
+}
 </style>
 </head>
 <body>
@@ -1703,7 +1880,7 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
     <button id="menu-toggle" class="menu-toggle" aria-label="Toggle setlist sidebar" aria-expanded="false">
       <span></span><span></span><span></span>
     </button>
-    <div class="brand-mark" aria-hidden="true">R<em>D</em></div>
+    <div class="brand-mark" aria-hidden="true"></div>
     <div class="brand">Riff<em>Deck</em></div>
   </div>
 
@@ -1727,6 +1904,7 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
     <span class="search-kbd" aria-hidden="true">/</span>
   </div>
 
+  <button class="icon-btn" id="tools-toggle" aria-label="App tools" aria-expanded="false">•••</button>
   <div class="header-right">
     <div class="sync-pill" id="sync-pill">
       <div class="sync-dot" id="sync-dot"></div>
@@ -1743,6 +1921,17 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
     <button class="icon-btn" id="btn-shortcuts" aria-label="Keyboard shortcuts" title="Shortcuts (?)">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01"/><path d="M10 10h.01"/><path d="M14 10h.01"/><path d="M18 10h.01"/><path d="M6 14h.01"/><path d="M18 14h.01"/><path d="M10 14h4"/></svg>
     </button>
+    <!-- RiffDeck Audio Engine launcher (separate local app on 127.0.0.1:8765; opens in a new tab) -->
+    <a class="icon-btn" id="btn-audio-engine" href="http://127.0.0.1:8765/" target="_blank" rel="noopener" aria-label="Open RiffDeck Audio Engine (local)" title="Audio Engine (local) — run start.bat / start.sh first">
+      <svg width="18" height="18" viewBox="0 0 128 128" aria-hidden="true" style="border-radius:5px">
+        <rect x="3" y="3" width="122" height="122" rx="30" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-opacity=".5" stroke-width="6"/>
+        <rect x="27" y="53" width="10" height="22" rx="5" fill="currentColor" opacity=".65"/>
+        <rect x="43" y="42" width="10" height="44" rx="5" fill="currentColor"/>
+        <rect x="59" y="22" width="10" height="84" rx="5" fill="var(--acc)"/>
+        <rect x="75" y="40" width="10" height="48" rx="5" fill="currentColor"/>
+        <rect x="91" y="51" width="10" height="26" rx="5" fill="currentColor" opacity=".65"/>
+      </svg>
+    </a>
     <!-- Share button intentionally hidden until the feature is fleshed out (auth, QR, role views) -->
     <button class="icon-btn" id="btn-share" aria-label="Share setlist" title="Share setlist" hidden>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
@@ -1792,7 +1981,8 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
     <!-- Track header -->
     <div class="track-head" id="track-head">
       <div class="track-head-top">
-        <div>
+        <img class="album3" alt="" src="icons/wave.png">
+        <div class="song3">
           <div class="track-meta-line" id="ui-artist"></div>
           <div class="track-title-display" id="ui-title">Welcome to RiffDeck</div>
         </div>
@@ -1806,9 +1996,69 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
             <span class="val" id="ui-bpm">—</span>
           </div>
         </div>
+        <button class="tool-btn" id="stage-toggle" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg><span id="stage-label">Stage</span></button>
+      </div>
+    </div>
+    <div class="chart-bar">
+    <div id="lyrics-tools" hidden>
+      <div role="group" aria-label="Lyrics display" class="lyrics-switch">
+        <button data-lyrics="original">Original</button>
+        <button data-lyrics="romanization">Romanization</button>
+        <button data-lyrics="both">Both</button>
+      </div>
+      <span id="lyrics-note" role="status"></span>
+    </div>
+    <!-- Content -->
+    <div class="notation-wrap"><span id="number-note"></span>
+    <select aria-label="Chord notation" id="notation" title="Nashville numbers use the relative major for minor keys">
+      <option value="chords">Chords</option><option value="numbers">Nashville</option>
+      <option value="both">Chords + NNS</option><option value="roman">Roman</option>
+    </select></div></div>
+    <div class="content">
+      <div class="video-panel hidden" id="video-panel">
+        <div class="video-panel-label">Reference</div>
+        <div class="video-wrapper">
+          <iframe id="ui-video" src="" title="Reference track" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
       </div>
 
+      <div class="tab-panel" id="tab-panel">
+        <div class="beat-bar" id="beat-bar" aria-hidden="true"></div>
+        <!-- Print-only header: hidden on screen, shown on paper -->
+        <header class="print-header" id="print-header" aria-hidden="true">
+          <h1 class="print-title" id="print-title"></h1>
+          <p class="print-artist" id="print-artist"></p>
+          <div class="print-meta" id="print-meta"></div>
+        </header>
+        <div class="empty-stage" id="empty-stage">
+          <div class="empty-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <h2>Your stage is empty</h2>
+          <p>Add your first chart to start building tonight's set. Everything stays synced across devices.</p>
+          <div class="empty-actions">
+            <button class="btn-primary" id="empty-add">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Add first song
+            </button>
+            <button class="btn-ghost" id="empty-sample">Load sample charts</button>
+          </div>
+        </div>
+        <div class="chart" id="ui-tabs" hidden></div>
+        <div class="scroll-progress" id="scroll-progress" aria-hidden="true">
+          <div class="scroll-progress-fill" id="scroll-progress-fill"></div>
+        </div>
+      </div>
+      <nav id="chart-nav" aria-label="Song sections"></nav>
+    </div>
+    <div class="dock"><input type="range" id="position3" min="0" max="1000" value="0" aria-label="Chart position">
+    <button id="up-next" hidden></button>
       <div class="controls">
+        <div class="transport">
+          <button id="prev-track" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M4 5h2v14H4zM20 4L8 12l12 8z"/></svg></button>
+          <button class="ctrl-val btn" id="btn-scroll-play" aria-label="Toggle auto-scroll" title="Play/Pause auto-scroll (Space)"><span id="scroll-action">PLAY</span></button>
+          <button id="next-track" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M18 5h2v14h-2zM4 4l12 8-12 8z"/></svg></button>
+        </div>
         <!-- Transpose -->
         <div class="ctrl" role="group" aria-label="Transpose">
           <button class="ctrl-btn" id="btn-trans-down" aria-label="Transpose down a semitone" title="Transpose −1 (Shift+−)">−</button>
@@ -1819,7 +2069,7 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
         <!-- Auto-scroll -->
         <div class="ctrl" role="group" aria-label="Auto-scroll">
           <button class="ctrl-btn" id="btn-scroll-down" aria-label="Slower auto-scroll" title="Slower (↓)">−</button>
-          <button class="ctrl-val btn" id="btn-scroll-play" aria-label="Toggle auto-scroll" title="Play/Pause auto-scroll (Space)"><span id="scroll-action">PLAY</span><span id="scroll-speed">3/10</span></button>
+          <span id="scroll-speed"></span>
           <button class="ctrl-btn" id="btn-scroll-up" aria-label="Faster auto-scroll" title="Faster (↑)">+</button>
         </div>
 
@@ -1859,52 +2109,6 @@ button:focus-visible, .icon-btn:focus-visible, .tool-btn:focus-visible {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
             <span>Edit</span>
           </button>
-        </div>
-      </div>
-    </div>
-
-    <div id="lyrics-tools" hidden>
-      <div role="group" aria-label="Lyrics display" class="lyrics-switch">
-        <button data-lyrics="original">Original</button>
-        <button data-lyrics="romanization">Romanization</button>
-        <button data-lyrics="both">Both</button>
-      </div>
-      <span id="lyrics-note" role="status"></span>
-    </div>
-    <!-- Content -->
-    <div class="content">
-      <div class="video-panel hidden" id="video-panel">
-        <div class="video-panel-label">Reference</div>
-        <div class="video-wrapper">
-          <iframe id="ui-video" src="" title="Reference track" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
-        </div>
-      </div>
-
-      <div class="tab-panel" id="tab-panel">
-        <div class="beat-bar" id="beat-bar" aria-hidden="true"></div>
-        <!-- Print-only header: hidden on screen, shown on paper -->
-        <header class="print-header" id="print-header" aria-hidden="true">
-          <h1 class="print-title" id="print-title"></h1>
-          <p class="print-artist" id="print-artist"></p>
-          <div class="print-meta" id="print-meta"></div>
-        </header>
-        <div class="empty-stage" id="empty-stage">
-          <div class="empty-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-          </div>
-          <h2>Your stage is empty</h2>
-          <p>Add your first chart to start building tonight's set. Everything stays synced across devices.</p>
-          <div class="empty-actions">
-            <button class="btn-primary" id="empty-add">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              Add first song
-            </button>
-            <button class="btn-ghost" id="empty-sample">Load sample charts</button>
-          </div>
-        </div>
-        <div class="chart" id="ui-tabs" hidden></div>
-        <div class="scroll-progress" id="scroll-progress" aria-hidden="true">
-          <div class="scroll-progress-fill" id="scroll-progress-fill"></div>
         </div>
       </div>
     </div>
@@ -2574,7 +2778,7 @@ function setlistSongs() {
 function renderSetlistMenu() {
   const sl = getActiveSetlist();
   dom.switcherName.textContent = (personal ? 'Local · ' : '') + (sl ? sl.name : 'All Songs');
-  dom.switcherCount.textContent = sl ? sl.songIds.length : 0;
+  dom.switcherCount.textContent = sl ? sl.songIds.length : state.library.length;
 
   const items = [];
   // "All Songs" virtual
@@ -2679,6 +2883,10 @@ function renderAll() {
 }
 
 function renderSongList(filter = '') {
+  const queue=getActiveSongs();
+  const next=queue[(queue.findIndex(s=>s.id===state.currentSongId)+1)%queue.length];
+  $('up-next').hidden=!state.currentSongId || !next || next.id===state.currentSongId;
+  $('up-next').textContent='Up next    '+(next?.title||'')+'   ›';
   const songs = getActiveSongs();
   const q = filter.toLowerCase().trim();
   const visible = q
@@ -2869,6 +3077,10 @@ function clearStage() {
   renderSequence++;
   $('lyrics-tools').hidden = true;
   state.currentSongId = null;
+  $('up-next').hidden=true;
+  $('number-note').textContent='';
+  $('notation').disabled=true;
+  if(document.body.classList.contains('performing')) $('stage-toggle').click();
   releaseWakeLock();
   dom.uiArtist.textContent = '';
   dom.uiTitle.textContent  = 'Welcome to RiffDeck';
@@ -2975,6 +3187,110 @@ function tokenizeLine(line) {
   return tokens;
 }
 
+// Nashville uses a major reference scale, including the relative major for minor songs.
+$('tools-toggle').onclick=()=>{
+  const opened=document.querySelector('.header-right').classList.toggle('expanded');
+  $('tools-toggle').setAttribute('aria-expanded',String(opened));
+};
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#tools-toggle') && $('tools-toggle').getAttribute('aria-expanded')==='true') $('tools-toggle').click();
+});
+function numberKey(key) {
+  const m = /^([A-G][#b]?)\s*(major|maj|minor|min|m)?$/i.exec((key||'').trim().replace('♭','b').replace('♯','#'));
+  if (!m) return null;
+  const root = NOTE_MAP[m[1].toUpperCase()];
+  if (root == null) return null;
+  const minor = /^(m|min|minor)$/i.test(m[2]||'') && m[2] !== 'M';
+  return {base:(root+(minor?3:0))%12,minor};
+}
+function numberedChord(symbol,key,roman=false) {
+  const m = /^([A-G][#b]?)([^/]*?)(?:\/([A-G][#b]?))?$/.exec(symbol.replaceAll('♭','b').replaceAll('♯','#'));
+  if (!m || !key || !/^(?:maj|min|dim|aug|sus|add|no|omit|alt|M|m|[0-9b#°ø()+Δ-])*$/i.test(m[2])) return symbol;
+  function degree(note,asRoman=false) {
+    const pc=NOTE_MAP[note.toUpperCase()];
+    if (pc==null) return note;
+    const pos=(pc-key.base+12)%12;
+    const digit=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7'][pos];
+    return asRoman ? digit.replace(/\d/,d=>['I','II','III','IV','V','VI','VII'][+d-1]) : digit;
+  }
+  let root=degree(m[1],roman), quality=m[2];
+  if(roman && /^(m(?!aj)|dim|°|ø|-)/.test(quality)){
+    root=root.toLowerCase();
+    quality=quality.replace(/^(min|m|-)/,'').replace(/^dim/,'°');
+  }
+  // Superscript extensions distinguish e.g. degree 1 with a seventh from 17.
+  return root+quality.replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[+d])+(m[3]?'/'+degree(m[3]):'');
+}
+function chordMarkup(original,chord) {
+  if(!chord) return '';
+  const mode=$('notation').value, key=numberKey(currentSong()?.key);
+  const normal=escHtml(chord);
+  if(!key || mode==='chords') return normal;
+  const number=numberedChord(original,key,mode==='roman');
+  if(number===original) return normal;
+  return mode==='both' ? '<span class="degree">'+escHtml(number)+'</span>'+normal.replace(/^([A-G])b/,'$1♭') : escHtml(number);
+}
+function updateNotation(song) {
+  const key=numberKey(song.key), select=$('notation');
+  select.value=key?state.prefs.notation||'chords':'chords';
+  select.disabled=!key;
+  const base=key && (key.base+state.transpose+120)%12;
+  $('number-note').textContent=!key ? 'Edit song to set key' : select.value==='chords' ? '' :
+    '1 = '+([1,3,5,6,8,10].includes(base)?FLAT_NOTES:SHARP_NOTES)[base]+(key.minor?' · minor 6m':'');
+  dom.uiTabs.classList.toggle('dual',select.value==='both');
+}
+$('notation').onchange=async e=>{
+  const song=currentSong(); if(!song) return;
+  const p=dom.tabPanel, progress=p.scrollTop/Math.max(1,p.scrollHeight-p.clientHeight);
+  state.prefs.notation=e.target.value;savePrefs();updateNotation(song);
+  await displayLyrics(song,shouldUseFlats(song,state.transpose));
+  if(song===currentSong()) p.scrollTop=progress*(p.scrollHeight-p.clientHeight);
+};
+$('stage-toggle').onclick=()=>{
+  const stage=document.body.classList.toggle('performing');
+  $('stage-toggle').setAttribute('aria-pressed',String(stage));
+  $('stage-label').textContent=stage?'Exit':'Stage';
+  updateBottomPadding();
+};
+$('prev-track').onclick=()=>navigateSong(-1);
+$('next-track').onclick=$('up-next').onclick=()=>navigateSong(1);
+const chartNav=$('chart-nav');
+let sectionNodes=[],focusLines=[],frame3;
+function markPosition(){
+  const p=dom.tabPanel;
+  const top=p.getBoundingClientRect().top;
+  const pos=top+Math.min(95,p.clientHeight*.2);
+  let current=0;
+  for(let i=0;i<sectionNodes.length && sectionNodes[i].getBoundingClientRect().top<=pos;i++)current=i;
+  for(const [i,b] of Array.from(chartNav.children).entries())b.setAttribute('aria-current',String(i===current));
+  let low=0, high=focusLines.length;
+  while(low<high){
+    const mid=(low+high)>>1;
+    if(focusLines[mid].getBoundingClientRect().bottom<=pos-25) low=mid+1;
+    else high=mid;
+  }
+  const active=focusLines[low];
+  const old=dom.uiTabs.querySelector('.reading-active');
+  if(old!==active){old?.classList.remove('reading-active');active?.classList.add('reading-active')}
+  $('position3').value=p.scrollTop/Math.max(1,p.scrollHeight-p.clientHeight)*1000;
+}
+function queuePosition(){cancelAnimationFrame(frame3);frame3=requestAnimationFrame(markPosition)}
+new MutationObserver(()=>{
+  sectionNodes=[...dom.uiTabs.querySelectorAll('.section')];
+  focusLines=[...dom.uiTabs.querySelectorAll(':scope > .line:not(.empty),:scope > .lyric-pair')];
+  chartNav.replaceChildren();
+  for(const node of sectionNodes){
+    const b=document.createElement('button');
+    b.textContent=node.textContent;
+    b.onclick=()=>{dom.tabPanel.scrollTop+=node.getBoundingClientRect().top-dom.tabPanel.getBoundingClientRect().top-18};
+    chartNav.append(b);
+  }
+  queuePosition();
+}).observe(dom.uiTabs,{childList:true});
+dom.tabPanel.addEventListener('scroll',queuePosition,{passive:true});
+window.addEventListener('resize',queuePosition);
+$('position3').oninput=e=>{const p=dom.tabPanel;p.scrollTop=e.target.value/1000*(p.scrollHeight-p.clientHeight)};
+
 function renderChartLine(line, useFlats = false) {
   // Empty line
   if (!line.trim()) return '<div class="line empty"></div>';
@@ -3005,7 +3321,7 @@ function renderChartLine(line, useFlats = false) {
       continue;
     }
     const chord = t.chord ? transposeChord(t.chord, state.transpose, useFlats) : '';
-    html += `<span class="syl"><span class="syl-chord">${escHtml(chord)}</span><span class="syl-lyric">${escHtml(t.lyric || ' ')}</span></span>`;
+    html += `<span class="syl"><span class="syl-chord">${chordMarkup(t.chord,chord)}</span><span class="syl-lyric">${escHtml(t.lyric || ' ')}</span></span>`;
   }
   html += '</div>';
   return html;
@@ -3140,6 +3456,16 @@ async function displayLyrics(song, useFlats) {
     const original = originalBase ? line : other;
     const roman = originalBase ? other : line;
     if (nativeLyrics.test(roman) || (!originalBase && other === line)) incomplete = true;
+    // Match explicit reading boundaries to chord groups, even when a row wraps.
+    if(mode==='both' && originalBase && override?.includes('|') && nativeLyrics.test(original)){
+      const parts=original.split(/(?=\[[^\]]+\])/g), gloss=override.split('|');
+      if(parts.length===gloss.length && parts.every(part=>/^\[[^\]]+\]/.test(part))){
+        return '<div class="lyric-pair aligned"><div class="line">'+parts.map((part,i)=>{
+          const close=part.indexOf(']'), ch=part.slice(1,close);
+          return '<span class="syl"><span class="syl-chord">'+chordMarkup(ch,transposeChord(ch,state.transpose,useFlats))+'</span><span class="syl-lyric">'+escHtml(part.slice(close+1).trim())+'</span><span class="reading">'+escHtml(gloss[i].trim())+'</span></span>';
+        }).join('')+'</div></div>';
+      }
+    }
     const rendered = renderChartLine(mode === 'romanization' ? roman : original, useFlats);
     if (mode !== 'both' || lyricText(roman).trim() === lyricText(original).trim()) return rendered;
     return '<div class="lyric-pair">' + rendered + '<div class="reading">' + escHtml(lyricText(roman)) + '</div></div>';
@@ -3182,6 +3508,8 @@ function renderTabs() {
 
   dom.emptyStage.style.display = 'none';
   dom.uiTabs.hidden = false;
+  updateNotation(song);
+
 
   const useFlats = shouldUseFlats(song, state.transpose);
   displayLyrics(song, useFlats);
@@ -4426,12 +4754,12 @@ function navigateSong(delta) {
 document.addEventListener('keydown', onKey);
 
 /* ══════════════════════════════════════════════════════════════
-   BOTTOM PADDING (mobile docks track-head at bottom)
+   CHART VIEWPORT
 ══════════════════════════════════════════════════════════════ */
 function updateBottomPadding() {
+  queuePosition();
   if (window.innerWidth <= 900) {
-    const h = dom.trackHead.offsetHeight;
-    dom.tabPanel.style.paddingBottom = (h + 24) + 'px';
+    dom.tabPanel.style.paddingBottom = '24px';
   } else {
     dom.tabPanel.style.paddingBottom = '';
   }
