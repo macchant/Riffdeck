@@ -13,11 +13,11 @@
   let previousPayload;
   let localQueue = Promise.resolve();
 
-  function snapshot() {
+  function snapshot(songs = state.library, lists = state.setlists, stars = favorites, imported = japanImported) {
     return JSON.stringify({
       scope: 'personal', format: 1,
-      personalSongs: state.library.map(song => ({...song, scope:'personal', favorite:favorites.has(song.id)})),
-      setlists: state.setlists, japanImported
+      personalSongs: songs.map(song => ({...song, scope:'personal', favorite:stars.has(song.id)})),
+      setlists: lists, japanImported: imported
     });
   }
 
@@ -108,12 +108,13 @@
     return personalReady && localStorage.getItem(personalKey) === lastPersonalSnapshot;
   }
   async function restore(payload, fromCloud = false) {
+    const token = generation;
     const next = readSnapshot(payload);
     const before = snapshot();
     if (!confirm('Replace Personal on this device with ' + next.songs.length + ' songs and ' +
         next.setlists.length + ' setlists? The current version will stay in local history.')) return false;
     await remember(before);
-    if (!currentDevice() || before !== snapshot() || (fromCloud && !connected())) throw Error('Library changed');
+    if (!currentDevice() || before !== snapshot() || (fromCloud && (!connected() || token !== generation || payload !== remote?.payload))) throw Error('Library changed');
     restoring = true;
     try {
       const updated = JSON.stringify({songs:next.songs,setlists:next.setlists,japanImported:next.japanImported});
@@ -130,6 +131,9 @@
       clearStage();
       state.activeSetlistId = 'all';
       dom.search.value = '';
+      showRecent = false;
+      $('recent').setAttribute('aria-pressed','false');
+      recentIds.length = 0;
       favoritesOnly = false;
       paintStar($('favorites'),false);
       $('category').value = '';
@@ -142,8 +146,8 @@
   async function localRestore(payload) {
     try {
       if (syncing) {
-        syncing = false;
-        cloudStatus('Sync paused for restore. Check cloud to reconnect.');
+        rememberSetting(syncOwner,null);
+        pause('Sync paused for restore. Check cloud to reconnect.');
       }
       if (await restore(payload)) await showHistory();
     } catch { message('Restore failed. Check the full backup file, browser storage and other open tabs.'); }
@@ -153,6 +157,7 @@
   $('backup-open').onclick = () => {
     closeSidebar();
     dialog.showModal();
+    dialog.scrollTop = 0;
     showHistory();
   };
   $('backup-close').onclick = () => dialog.close();
@@ -167,24 +172,78 @@
     await localRestore(await file.text());
   };
 
-  // Google authentication is session-only. Cloud choices are explicit on each page load.
-  // A separate named app avoids inheriting Band's Realtime Database connection.
+  // The SDK owns the session. A local opt-in flag avoids loading Google on local-only visits.
+  const optedIn = 'riff.personal.auth.v1';
+  const syncOwner = 'riff.personal.syncOwner.v1';
+  const indicator = $('personal-status');
+  const pill = $('sync-pill');
+  const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  function rememberSetting(key, value) {
+    try {
+      if (value) localStorage.setItem(key,value);
+      else localStorage.removeItem(key);
+    } catch { message('Browser storage unavailable. Sign-in may not persist.'); }
+  }
   let auth, api, db, ref, user, remote, loading = false;
   let syncing = false, uploading = false, generation = 0, timer, unsubscribe;
-  let lastSynced = null;
+  let lastSynced = null, checking = false, offline = !navigator.onLine;
   const connected = () => !!user && auth?.currentUser?.uid === user.uid;
+  const nonempty = () => personalReady && state.library.length > 0;
+  const countLabel = n => n + (n === 1 ? ' song' : ' songs');
+  const emptyWarning = 'Upload blocked. An empty library cannot replace your cloud songs.';
+  indicator.hidden = false;
+  pill.setAttribute('role','button');
+  pill.tabIndex = 0;
+  pill.setAttribute('aria-haspopup','dialog');
+  pill.setAttribute('aria-controls','backups');
+  pill.title = 'Personal backups and sync';
+  indicator.onclick = pill.onclick = $('empty-cloud').onclick = $('backup-open').onclick;
+  pill.onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      pill.click();
+    }
+  };
+  // Restoring a backup fills optional song fields and can change JSON property order.
+  function copiesMatch() {
+    if (!remote?.payload) return false;
+    const local = snapshot();
+    return remote.payload === local || remote.restored === local;
+  }
   function cloudStatus(text) {
-    $('cloud-state').textContent = (user ? (user.email || 'Google account') + ' · ' : '') + text;
+    const matches = !syncing && copiesMatch();
+    const recover = !!remote?.count && !state.library.length;
+    const busy = loading || checking || uploading;
+    const status = offline ? 'Offline' : loading ? 'Connecting' : checking ? 'Checking cloud' :
+      !user ? 'Local only' : recover ? 'Restore available' : uploading ? 'Saving' :
+      syncing ? (snapshot() === lastSynced ? 'Synced' : 'Pending') :
+      remote && !remote.payload ? 'No backup' : !remote ? 'Sync paused' :
+      matches ? 'Sync paused' : 'Review copies';
+    const tone = status === 'Synced' ? 'ready' :
+      offline || (user && !busy && !syncing && !matches) ? 'attention' : 'neutral';
+    indicator.dataset.state = pill.dataset.state = tone;
+    $('personal-label').textContent = status;
+    $('personal-account').textContent = user?.email || (loading ? 'Google account' : 'Backups & sync');
+    $('cloud-state').textContent = (user ? (user.email || 'Google account') + '\n' : '') + text;
+    $('cloud-counts').hidden = !remote;
+    $('device-count').textContent = countLabel(state.library.length);
+    $('remote-count').textContent = remote?.payload ? countLabel(remote.count) : 'No backup';
     $('cloud-login').textContent = auth ? 'Sign in with Google' : 'Set up Google sign-in';
     $('cloud-login').hidden = !cloudEnabled || !!user || loading;
     $('cloud-logout').hidden = !user;
-    $('cloud-refresh').hidden = !user || uploading;
-    $('cloud-upload').hidden = !user || !remote || syncing || uploading;
-    $('cloud-download').hidden = !user || !remote?.payload || syncing || uploading;
-    $('cloud-upload').textContent = remote && remote.payload === snapshot() ? 'Enable sync' : 'Use this device';
-    if (personalReady) $('library-note').textContent = syncing ? text : user ? 'Sync paused · Open backups' : 'Only in this browser · No band sync';
-    setStatus(syncing, syncing ? 'PERSONAL SYNC' : 'LOCAL ONLY');
+    $('cloud-refresh').hidden = !user || busy;
+    $('cloud-upload').hidden = !user || !remote || syncing || busy || offline || !nonempty();
+    $('cloud-download').hidden = !user || !remote?.payload || !remote.count || syncing || busy || offline || matches;
+    $('cloud-upload').textContent = matches ? 'Enable sync' : remote?.payload ? 'Use this device' : 'Back up to cloud';
+    $('empty-cloud').hidden = !personalReady || !!state.library.length;
+    $('empty-cloud').textContent = recover ? 'Review cloud backup' : 'Backups & sync';
+    $('empty-hint').textContent = state.library.length ? 'Try another setlist or clear your filters.' :
+      recover ? countLabel(remote.count) + ' available in your private cloud. This browser is empty.' :
+      'Personal songs are stored in this browser. Check your Google backup before adding songs.';
+    setStatus(tone === 'ready', status.toUpperCase());
+    pill.setAttribute('aria-label','Personal backups and sync: ' + status);
   }
+  if (personalReady) $('library-note').textContent = '';
   function pause(text) {
     syncing = false;
     clearTimeout(timer);
@@ -213,52 +272,87 @@
       const app = core.getApps().find(a=>a.name==='personal') || core.initializeApp(firebaseConfig,'personal');
       api = {...login,...store};
       db = store.getFirestore(app);
-      const client = login.initializeAuth(app, {
-        persistence: login.inMemoryPersistence,
+      auth = login.initializeAuth(app, {
+        persistence: [login.indexedDBLocalPersistence,login.browserLocalPersistence],
         popupRedirectResolver: login.browserPopupRedirectResolver
       });
-      auth = client;
       login.onAuthStateChanged(auth, account => {
-        if (!account && user) disconnect();
-      });
-      loading = false;
-      cloudStatus('Sign in to compare this device with your private cloud copy.');
+        loading = false;
+        if (account) connectAccount(account);
+        else {
+          if (user) resetConnection();
+          rememberSetting(optedIn,null);
+          rememberSetting(syncOwner,null);
+          cloudStatus('Sign in to compare this browser with your private cloud copy.');
+        }
+      }, error => { loading = false; failure(error); });
     } catch (error) { loading = false; failure(error); }
   }
-  async function disconnect() {
+  function resetConnection() {
     ++generation;
     unsubscribe?.();
     unsubscribe = null;
     remote = ref = user = lastSynced = null;
-    uploading = false;
-    pause('Disconnected. Local library retained.');
-    if (auth?.currentUser) await api.signOut(auth);
+    uploading = checking = syncing = false;
+    clearTimeout(timer);
+  }
+  function connectAccount(account) {
+    if (account.uid === user?.uid || account.uid !== auth.currentUser?.uid) return;
+    resetConnection();
+    user = account;
+    rememberSetting(optedIn,'1');
+    ref = api.doc(db,'riffdeckPersonal',user.uid);
+    checkCloud(true);
+  }
+  async function disconnect() {
+    resetConnection();
+    rememberSetting(optedIn,null);
+    rememberSetting(syncOwner,null);
+    cloudStatus('Signing out…');
+    try {
+      await api.signOut(auth);
+      cloudStatus('Signed out. Local songs kept on this browser.');
+    } catch {
+      if (auth.currentUser) connectAccount(auth.currentUser);
+      message('Sign-out failed. Please try again.');
+    }
   }
   function describe(doc) {
     if (!doc.exists()) return {revision:0, payload:null};
     const data = doc.data();
-    const {songs,setlists} = readSnapshot(data.payload);
+    const {songs,setlists,stars,japanImported} = readSnapshot(data.payload);
     return {revision:data.revision,payload:data.payload,count:songs.length,lists:setlists.length,
+      restored:snapshot(songs,setlists,new Set(stars),japanImported),
       time:data.updatedAt?.toDate().toLocaleString()};
   }
   function compare() {
-    const device = state.library.length + ' songs on this device. ';
-    if (!remote.payload) return pause(device + 'No cloud copy yet. Use this device to start sync.');
-    const detail = remote.count + ' songs and ' + remote.lists + ' setlists in cloud · ' + remote.time;
-    pause(device + detail + (remote.payload === snapshot() ? ' · Copies match.' : ' · Choose which copy to keep.'));
+    if (!remote.payload) return pause(nonempty() ? 'No cloud copy yet. Back up this browser to start sync.' : 'No cloud copy yet. Add songs before starting sync.');
+    const updated = remote.time ? 'Backup: ' + remote.time + '. ' : '';
+    if (!nonempty()) return pause(updated + (remote.count ? emptyWarning : 'Both libraries are empty.'));
+    pause(updated + (copiesMatch() ? 'Copies match.' : 'Sync paused. Review both copies before replacing either one.'));
   }
-  async function checkCloud() {
+  async function checkCloud(resume = false) {
     if (!connected() || uploading) return;
     unsubscribe?.();
     const token = ++generation;
     remote = null;
+    checking = true;
     pause('Checking private cloud…');
     try {
       const doc = await api.getDocFromServer(ref);
       if (token !== generation || !connected()) return;
+      checking = false;
       remote = describe(doc);
-      compare();
-    } catch (error) { if (token === generation) failure(error); }
+      if (resume === true && stored(syncOwner) === user.uid && nonempty() &&
+          currentDevice() && copiesMatch()) {
+        lastSynced = snapshot();
+        syncing = true;
+        cloudStatus('Personal synced · Copies match.');
+        listen();
+      } else compare();
+    } catch (error) {
+      if (token === generation) { checking = false; failure(error); }
+    }
   }
   function listen() {
     const token = generation;
@@ -276,6 +370,7 @@
   }
   async function send() {
     if (!connected() || !syncing || uploading || !remote) return;
+    if (!nonempty()) return pause(emptyWarning);
     const token = generation;
     const target = ref;
     const payload = snapshot();
@@ -283,18 +378,19 @@
     try {
       if (!currentDevice()) return pause('This library changed in another tab. Reload before syncing.');
       if (new Blob([payload]).size > maxCloudBytes) throw {code:'too-large'};
-      readSnapshot(payload);
+      const count = readSnapshot(payload).songs.length;
+      if (!count) return pause(emptyWarning);
       if (payload !== lastSynced) {
         uploading = true;
         cloudStatus('Saving Personal to cloud…');
         await api.runTransaction(db, async tx => {
           const live = await tx.get(target);
-          if (token !== generation || !syncing || !connected() ||
+          if (token !== generation || !syncing || !connected() || !currentDevice() || !nonempty() ||
               (live.exists() ? live.data().revision : 0) !== expected) throw {code:'conflict'};
           tx.set(target, {payload, revision:expected+1, updatedAt:api.serverTimestamp()});
         });
         if (token !== generation) return;
-        remote = {payload,revision:expected+1};
+        remote = {payload,revision:expected+1,count};
         lastSynced = payload;
       }
       uploading = false;
@@ -308,7 +404,16 @@
   }
   function schedule() {
     clearTimeout(timer);
-    if (!syncing) return;
+    if (!syncing) {
+      if (remote && !checking && !uploading) compare();
+      else if (!checking && !loading) cloudStatus(user ? 'Check cloud to compare copies.' : 'Google sign-in is optional.');
+      return;
+    }
+    if (!nonempty()) return pause(emptyWarning);
+    if (snapshot() === lastSynced && !uploading) {
+      cloudStatus('Personal synced · Copies match.');
+      return;
+    }
     cloudStatus('Personal · Changes pending');
     timer = setTimeout(send,1000);
   }
@@ -319,29 +424,33 @@
     try {
       const result = await api.signInWithPopup(auth,new api.GoogleAuthProvider());
       loading = false;
-      user = result.user;
-      ref = api.doc(db,'riffdeckPersonal',user.uid);
-      await checkCloud();
+      connectAccount(result.user);
     } catch (error) { loading = false; failure(error); }
   };
   $('cloud-logout').onclick = disconnect;
-  $('cloud-refresh').onclick = checkCloud;
+  $('cloud-refresh').onclick = () => checkCloud(true);
   $('cloud-upload').onclick = async () => {
-    if (!remote || !connected()) return;
-    if (!confirm('Sync Personal songs, setlists and favorites with ' + user.email +
-        '? This device will replace the cloud copy. Later edits will upload while this tab is connected.')) return;
-    if (remote.payload && remote.payload !== snapshot()) {
+    if (!remote || !connected() || uploading || syncing || offline) return;
+    if (!nonempty()) return pause(emptyWarning);
+    const token = generation, choice = remote, local = snapshot();
+    const replacing = remote.payload && !copiesMatch();
+    if (replacing && !confirm('Replace ' + countLabel(remote.count) + ' in the cloud for ' + user.email +
+        ' with ' + countLabel(state.library.length) + ' from this browser? A local backup will be kept.')) return;
+    if (replacing) {
       try { await remember(remote.payload); } catch { historyError(); return; }
     }
-    if (!remote || !connected()) return;
-    lastSynced = remote.payload;
+    if (token !== generation || choice !== remote || !connected() || !nonempty() || snapshot() !== local) return;
+    rememberSetting(syncOwner,user.uid);
+    lastSynced = copiesMatch() ? local : remote.payload;
     syncing = true;
     send();
   };
   $('cloud-download').onclick = async () => {
-    if (!remote?.payload || !connected()) return;
+    if (!remote?.count || !connected() || syncing || uploading || offline) return;
     try {
-      if (!await restore(remote.payload,true)) return;
+      const token = generation;
+      if (!await restore(remote.payload,true) || token !== generation || !connected()) return;
+      rememberSetting(syncOwner,user.uid);
       lastSynced = snapshot();
       syncing = true;
       cloudStatus('Cloud restored · Personal sync on');
@@ -362,12 +471,23 @@
     });
   };
   window.addEventListener('storage', e => {
+    if (e.key === optedIn && e.newValue && !auth && !offline) prepareCloud();
     if (e.key === personalKey || e.key === null) {
       pause('Personal has changed in another tab. Reload this page.');
       $('library-note').textContent = 'Updated in another tab · Reload before editing';
     }
   });
-  window.addEventListener('online', () => { if (syncing) schedule(); });
+  window.addEventListener('offline', () => {
+    offline = true;
+    pause('Offline. Your cloud copy has not been checked.');
+  });
+  window.addEventListener('online', () => {
+    offline = false;
+    if (connected()) checkCloud(true);
+    else if (stored(optedIn)) prepareCloud();
+    else cloudStatus('Google sign-in is optional.');
+  });
   cloudStatus(cloudEnabled ? 'Google sign-in is optional.' : 'Not configured yet. Local backups are available.');
+  if (personalReady && stored(optedIn) && !offline) prepareCloud();
   if (personalReady && lastPersonalSnapshot) window.personalChanged();
 })();

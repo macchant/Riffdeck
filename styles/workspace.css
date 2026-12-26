@@ -112,3 +112,34 @@
   .sidebar:not(.open) { visibility:hidden }
   #recent, #favorites, .song-row .star { width:44px; height:44px }
 }
+
+/* Personal status and recovery */
+#personal-status:not([hidden]) {
+  display:flex; align-items:center; gap:10px; text-align:left; padding:5px 0;
+  min-height:44px; width:100%; color:var(--fg-2); font-size:13px;
+}
+#personal-status span { min-width:0; flex:1 }
+#personal-status strong, #personal-status small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#personal-status strong { font-weight:600; color:var(--fg-1) }
+#personal-status small { font-size:12px; margin-top:2px; color:var(--fg-4) }
+#personal-status:hover strong, #personal-status svg:first-child { color:var(--acc) }
+#personal-status[data-state="ready"] svg:first-child { color:var(--ok) }
+#personal-status[data-state="attention"] :is(strong,svg:first-child) { color:var(--warn) }
+#library-note:empty, #empty-cloud[hidden] { display:none }
+#sync-pill[role="button"] { cursor:pointer; min-height:34px }
+#sync-pill[role="button"]:hover { background:var(--bg-2) }
+#sync-pill[role="button"]:not(.online) .sync-dot { background:var(--fg-4) }
+#sync-pill[role="button"][data-state="attention"] .sync-dot { background:var(--warn) }
+#cloud-counts:not([hidden]) { display:flex; gap:16px; border-block:1px solid var(--line); padding:12px 0 }
+#cloud-counts div { flex:1; color:var(--fg-3); font-size:12px }
+#cloud-counts strong { display:block; margin-top:4px; color:var(--fg-0); font:600 15px var(--font-mono) }
+#backups .backup-actions { gap:6px }
+#backups .backup-actions:first-child { position:sticky; top:-20px; background:var(--bg-1); padding-block:6px; z-index:1 }
+#backups .btn-ghost { padding-inline:10px }
+#backups #cloud-state { white-space:pre-line }
+#backups #cloud-upload:not([hidden]):has(+ #cloud-download:not([hidden])) { background:transparent; color:var(--fg-1); border:1px solid var(--line-2); box-shadow:none }
+@media(max-width:620px) {
+  #backups button { min-height:44px }
+  .empty-stage:has(#empty-cloud:not([hidden])) { padding:16px 8px; gap:10px }
+  .empty-stage .empty-actions { flex-wrap:wrap; justify-content:center }
+}

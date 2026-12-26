@@ -13,7 +13,11 @@ const assert = require('node:assert/strict');
     }).firestore();
     const owner = client('alice'), other = client('bob');
     const item = db => doc(db,'riffdeckPersonal','alice');
-    const record = revision => ({revision,payload:'{"scope":"personal"}',updatedAt:serverTimestamp()});
+    const record = (revision, personalSongs=[{id:'demo',title:'Example',content:'Test'}]) => ({
+      revision, payload:JSON.stringify({scope:'personal',format:1,personalSongs,setlists:[],japanImported:false}),
+      updatedAt:serverTimestamp()
+    });
+    await assertFails(setDoc(item(owner),record(1,[])));
     await assertSucceeds(setDoc(item(owner),record(1)));
     for (const bad of [other,env.unauthenticatedContext().firestore(),client('alice','password')]) {
       await assertFails(getDoc(item(bad)));
@@ -24,9 +28,11 @@ const assert = require('node:assert/strict');
     await assertFails(setDoc(item(owner),{...record(2),unexpected:1}));
     await assertFails(setDoc(item(owner),record(4)));
     assert.equal((await getDoc(item(owner))).data().revision,1);
+    await assertFails(setDoc(item(owner),record(2,[])));
+    assert.equal((await getDoc(item(owner))).data().payload,record(1).payload);
     await assertSucceeds(setDoc(item(owner), record(2)));
     await assertFails(setDoc(item(owner),record(2)));
     await assertSucceeds(setDoc(doc(other,'riffdeckPersonal','bob'),record(1)));
-    console.log('PASS Google owner, separate users, denied anonymous, wrong provider, listing, deletion and stale writes');
+    console.log('PASS Google owner, separate users, denied anonymous, wrong provider, listing, deletion, empty snapshots and stale writes');
   } finally { await env.cleanup(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -7,13 +7,9 @@ const root = path.dirname(require.resolve('firebase/package.json'));
 const origin='http://127.0.0.1:8188';
 const sdk='https://www.gstatic.com/firebasejs/11.10.0/';
 const identity='demo-'+Date.now();
-const authStub = [
-  'const auth={currentUser:null};',
-  'export const getAuth=()=>auth,initializeAuth=getAuth, setPersistence=async()=>{}, inMemoryPersistence={},browserPopupRedirectResolver={};',
-  'export const onAuthStateChanged=()=>{},GoogleAuthProvider=class{};',
-  'export async function signInWithPopup(){auth.currentUser={uid:"'+identity+'",email:"test@example.invalid"};return {user:auth.currentUser}}',
-  'export async function signOut(){auth.currentUser=null;}'
-].join('\n');
+const authStub = fs.readFileSync('tools/personal-mock.mjs','utf8')
+  .split('export async function getDocFromServer')[0]
+  .replace("uid:'demo'", "uid:'"+identity+"'");
 const storeStub = [
   'export * from "'+sdk+'store.js";',
   'import {getFirestore as get,connectFirestoreEmulator} from "'+sdk+'store.js";',
@@ -50,24 +46,46 @@ const storeStub = [
       await p.click('#backup-open');
       await p.click('#cloud-login');
       await p.getByRole('button',{name:'Sign in with Google',exact:true}).click();
-      await p.waitForSelector('#cloud-upload');
+      await p.waitForSelector(seed ? '#cloud-upload' : '#cloud-download');
       return p;
     }
     const first = await device(true);
     await first.click('#cloud-upload');
     await first.waitForFunction(()=>document.getElementById('cloud-state').textContent.includes('Personal synced'));
     const second=await device(false);
+    assert.equal(await second.isVisible('#cloud-upload'),false);
     await second.click('#cloud-download');
     await second.waitForFunction(()=>currentSong()?.title==='First');
+    await second.reload();
+    await second.waitForFunction(()=>document.querySelector('#personal-label').textContent==='Synced');
+    await second.click('#personal-status');
     await first.evaluate(()=>saveSong({...currentSong(),title:'Second'},true));
     await second.waitForSelector('#cloud-download');
     assert.equal(await second.evaluate(()=>currentSong().title),'First');
     await second.click('#cloud-download');
     await second.waitForFunction(()=>currentSong()?.title==='Second');
+    await first.click('#backup-close');
+    await first.evaluate(()=>deleteSong('demo'));
+    await first.waitForFunction(()=>document.querySelector('#personal-label').textContent==='Restore available');
+    await first.click('#personal-status');
+    assert.equal(await first.isVisible('#cloud-upload'),false);
+    await first.evaluate(()=>document.querySelector('#cloud-upload').click());
+    await first.reload();
+    await first.waitForFunction(()=>document.querySelector('#personal-label').textContent==='Restore available');
+    assert.equal(await first.evaluate(()=>state.library.length),0);
+    await first.click('#empty-cloud');
+    assert.equal(await first.innerText('#remote-count'),'1 song');
+    await second.click('#cloud-refresh');
+    await second.waitForFunction(()=>document.querySelector('#remote-count').textContent==='1 song');
     await second.click('#cloud-logout');
     await second.waitForSelector('#cloud-login');
     assert.equal(await second.evaluate(()=>currentSong().title),'Second');
+    await second.reload();
+    await second.waitForSelector('#personal-status');
+    assert.equal(await second.innerText('#personal-label'),'Local only');
+    assert.equal(await second.evaluate(()=>localStorage.getItem('riff.personal.auth.v1')),null);
+    assert.equal(await second.evaluate(()=>currentSong().title),'Second');
     assert.deepEqual(issues,[]);
-    console.log('PASS explicit opt-in, private write, second device, automatic backup, conflict pause and disconnect');
+    console.log('PASS explicit opt-in, private write, second device, automatic backup, conflict pause, empty library protection, reload and sign-out');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

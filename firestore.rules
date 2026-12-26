@@ -12,6 +12,9 @@ service cloud.firestore {
         let d = request.resource.data;
         return d.keys().hasOnly(['payload','revision','updatedAt'])
           && d.payload is string && d.payload.size() > 0 && d.payload.size() <= 900000
+          // Format 1 serializes personalSongs first after scope and format.
+          // Require a first song object, including for writes from older clients.
+          && d.payload.matches('[{]"scope":"personal","format":1,"personalSongs":[[][{].*')
           && d.revision is int && d.revision == next
           && d.updatedAt == request.time;
       }
