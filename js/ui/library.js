@@ -1,3 +1,4 @@
+import { canEdit } from '../data/band.js';
 import { $, dom } from '../core/dom.js';
 import { libraryEvents, saveFavorites, favorites, getActiveSetlist, getActiveSongs, mobilePlayer, personal, recentIds, savePrefs, state } from '../core/state.js';
 import { categoryPresets, categoriesOf, escHtml } from '../core/utils.js';
@@ -140,7 +141,7 @@ function renderSongList(filter = '') {
     const hint = filtered ? 'Try another category or turn off Favorites.'
       : q ? 'Try a different search term.'
       : personal ? 'Add a song or use Bulk import for a personal backup.'
-      : 'Click "New song" to add your first chart.';
+      : canEdit() ? 'Click "New song" to add your first chart.' : 'No public charts in this selection.';
     dom.songList.innerHTML = `<div class="empty-list">
       <strong>${!songs.length && !filtered && !state.showRecent ? 'No songs yet' : 'No matches'}</strong>
       ${hint}
@@ -148,7 +149,7 @@ function renderSongList(filter = '') {
     return;
   }
 
-  const isCustom = !state.showRecent && state.activeSetlistId !== 'all' && !state.favoritesOnly && !$('category').value;
+  const isCustom = canEdit() && !state.showRecent && state.activeSetlistId !== 'all' && !state.favoritesOnly && !$('category').value;
   dom.songList.innerHTML = '';
   visible.forEach((song, i) => {
     const row = document.createElement('div');
@@ -269,6 +270,7 @@ function wireDrag(row) {
 }
 
 function reorderInSetlist(draggedId, targetId, putAbove) {
+  if (!canEdit()) return;
   const sl = getActiveSetlist();
   if (!sl || sl.id === 'all') return;
   const live = state.setlists.find((s) => s.id === sl.id);
@@ -281,8 +283,7 @@ function reorderInSetlist(draggedId, targetId, putAbove) {
   if (toIdx < 0) toIdx = ids.length;
   if (!putAbove) toIdx += 1;
   ids.splice(toIdx, 0, draggedId);
-  live.songIds = ids;
-  saveSetlist(live, /*silent*/ true);
+  saveSetlist({...live, songIds:ids}, /*silent*/ true);
 }
 
 export { paintStar, renderAll, renderSongList, saveFavorites, updateCategories };

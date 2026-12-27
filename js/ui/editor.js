@@ -1,3 +1,4 @@
+import { requireEditor } from '../data/band.js';
 import { $, dom, hideModal, showModal, toast } from '../core/dom.js';
 import { getActiveSongs, libraryName, state } from '../core/state.js';
 import { categoriesOf, uid } from '../core/utils.js';
@@ -18,6 +19,7 @@ function updateReadingEditor() {
 dom.editContent.addEventListener('input', updateReadingEditor);
 // SONG EDITOR MODAL
 function openSongEditor(id) {
+  if (!requireEditor()) return;
   if (state.scrolling) stopScroll();
   const editing = !!id;
   const song = editing ? state.library.find((s) => s.id === id) : null;
@@ -70,7 +72,7 @@ dom.editorClose.addEventListener('click', closeSongEditor);
 dom.editorCancel.addEventListener('click', closeSongEditor);
 dom.editorModal.addEventListener('click', (e) => { if (e.target === dom.editorModal) closeSongEditor(); });
 
-dom.editorSave.addEventListener('click', () => {
+dom.editorSave.addEventListener('click', async () => {
   const title = dom.editTitle.value.trim();
   if (!title) { toast('Song title is required', 'err'); dom.editTitle.focus(); return; }
   const video = extractYouTubeId(dom.editYt.value);
@@ -94,14 +96,16 @@ dom.editorSave.addEventListener('click', () => {
       [nativeLyrics.test(lyricText(dom.editContent.value)) ? 'romanization' : 'originalLyrics']: $('edit-reading').value }),
     updatedAt:  Date.now(),
   };
-  if (saveSong(song) === false) return;
+  if (dom.editorSave.disabled) return;
+  dom.editorSave.disabled = true;
+  try { if (await saveSong(song) === false) return; }
+  finally { dom.editorSave.disabled = false; }
   closeSongEditor(true);
   // Auto-add to current setlist if not "all"
   if (state.activeSetlistId !== 'all') {
     const sl = state.setlists.find((s) => s.id === state.activeSetlistId);
     if (sl && !(sl.songIds || []).includes(id)) {
-      sl.songIds = [...(sl.songIds || []), id];
-      saveSetlist(sl, true);
+      await saveSetlist({...sl, songIds:[...(sl.songIds || []), id]}, true);
     }
   }
   if (!getActiveSongs().some(s => s.id === id)) {
@@ -113,11 +117,11 @@ dom.editorSave.addEventListener('click', () => {
   loadSong(id);
 });
 
-dom.editorDelete.addEventListener('click', () => {
+dom.editorDelete.addEventListener('click', async () => {
   const id = dom.editId.value;
   if (!id) return;
   if (!confirm('Delete this track from your library?')) return;
-  if (deleteSong(id) === false) return;
+  if (await deleteSong(id) === false) return;
   closeSongEditor(true);
 });
 

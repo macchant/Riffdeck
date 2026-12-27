@@ -60,7 +60,7 @@ if ('serviceWorker' in navigator) {
 applyChartScale();
 layoutPlayer();
 $(personal ? 'personal-link' : 'band-link').setAttribute('aria-current', 'page');
-$('library-note').textContent = personal ? 'Only in this browser · No band sync' : 'Shared with your band';
+$('library-note').textContent = personal ? 'Only in this browser · No band sync' : '';
 if (personal) $('empty-hint').textContent = 'Songs are stored in this browser. Check your Google backup before adding songs.';
 else applyShareLinkOnLoad();
 fallbackLocal();
@@ -69,8 +69,7 @@ if (personal) {
     $('library-note').textContent = 'Local only · Backup tools unavailable. Use Bulk import to export songs.';
   });
 } else {
-  document.body.inert = true;
-  initFirebase().finally(() => { document.body.inert = false; });
+  initFirebase();
 }
 updateBottomPadding();
 // Mobile-only first-run hint pointing at the hamburger menu

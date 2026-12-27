@@ -1,3 +1,4 @@
+import { requireEditor } from '../data/band.js';
 import { dom, hideModal, showModal, toast } from '../core/dom.js';
 import { favorites, libraryName, personal, state } from '../core/state.js';
 import { categoriesOf, uid } from '../core/utils.js';
@@ -158,6 +159,7 @@ function populateImportTargets() {
 }
 
 function openImportModal() {
+  if (!requireEditor()) return;
   dom.importTitle.textContent = 'Bulk import · ' + libraryName;
   dom.importExport.textContent = personal ? 'Export personal songs' : 'Export library';
   importBatch = null;
@@ -174,6 +176,7 @@ function closeImportModal() {
 }
 
 async function commitImport() {
+  if (!requireEditor()) return;
   const b = importBatch;
   if (!b) return;
   const overwrite = dom.importDupes.value === 'overwrite';
@@ -225,12 +228,12 @@ async function commitImport() {
   dom.importRun.textContent = 'Importing…';
 
   try {
-    if (state.db) {
+    if (!personal) {
       // Multi-path update: writes only these song ids, leaves every other
       // song in the database untouched.
       const payload = {};
-      songs.forEach((s) => { payload[s.id] = s; });
-      await state.db.ref('setlist').update(payload);
+      songs.forEach((s) => { payload['setlist/'+s.id] = s; });
+      if (!await state.db.write(payload)) { renderImportPreview(); return; }
     }
   } catch (err) {
     console.error('Bulk import failed:', err);
@@ -240,14 +243,16 @@ async function commitImport() {
     return;
   }
 
-  const libraryBeforeImport = state.library;
-  const byId = new Map(state.library.map((s) => [s.id, s]));
-  songs.forEach((s) => byId.set(s.id, s));
-  state.library = [...byId.values()];
-  if (!persistLocal()) {
-    state.library = libraryBeforeImport;
-    renderImportPreview();
-    return;
+  if (personal) {
+    const libraryBeforeImport = state.library;
+    const byId = new Map(state.library.map((s) => [s.id, s]));
+    songs.forEach((s) => byId.set(s.id, s));
+    state.library = [...byId.values()];
+    if (!persistLocal()) {
+      state.library = libraryBeforeImport;
+      renderImportPreview();
+      return;
+    }
   }
   // Never upload favorite flags into a shared song record.
   if (picked.some(it => it.song.favorite)) {
@@ -265,8 +270,8 @@ async function commitImport() {
     }
     if (sl) {
       const ids = [...songs.map((s) => s.id), ...kept.map((it) => it.song.id)].filter(Boolean);
-      sl.songIds = [...new Set([...(sl.songIds || []), ...ids])];
-      if (saveSetlist(sl, true) === false) {
+      sl = {...sl, songIds:[...new Set([...(sl.songIds || []), ...ids])]};
+      if (await saveSetlist(sl, true) === false) {
         closeImportModal();
         toast('Songs saved, but the setlist was not saved.', 'err');
         return;

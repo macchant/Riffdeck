@@ -1,0 +1,52 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "bandRoles": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && !auth.token.email.contains(',') && root.child('bandRoles').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'owner'",
+      "$key": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && !auth.token.email.contains(',') && $key === auth.token.email.toLowerCase().replace('.', ',')",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && !auth.token.email.contains(',') && root.child('bandRoles').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'owner' && data.val() !== 'owner' && (!newData.exists() || newData.val() === 'editor')",
+        ".validate": "$key.length <= 254 && $key.contains('@') && newData.val() === 'editor'"
+      }
+    },
+    "setlist": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && !auth.token.email.contains(',') && (root.child('bandRoles').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'owner' || root.child('bandRoles').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'editor')",
+        ".validate": "newData.hasChildren(['id','title','content']) && newData.child('id').val() === $id",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 512"
+        },
+        "content": {
+          ".validate": "newData.isString() && newData.val().length <= 524288"
+        },
+        "artist": {
+          ".validate": "newData.isString()"
+        },
+        "key": {
+          ".validate": "newData.isString()"
+        },
+        "bpm": {
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "setlists": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && !auth.token.email.contains(',') && (root.child('bandRoles').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'owner' || root.child('bandRoles').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'editor')",
+        ".validate": "newData.hasChildren(['id','name']) && newData.child('id').val() === $id",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 512"
+        },
+        "songIds": {
+          ".validate": "newData.hasChildren()",
+          "$i": {
+            ".validate": "$i.matches(/^(0|[1-9][0-9]{0,4})$/) && newData.isString()"
+          }
+        }
+      }
+    }
+  }
+}

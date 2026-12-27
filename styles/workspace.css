@@ -165,3 +165,25 @@
   .empty-stage:has(#empty-cloud:not([hidden])) { padding:16px 8px; gap:10px }
   .empty-stage .empty-actions { flex-wrap:wrap; justify-content:center }
 }
+
+/* Band access uses the existing sidebar and dialog palette. */
+.band-readonly :is(.sidebar-bottom, #btn-edit, #sheet-edit, #empty-add,
+  .setlist-menu-action, .setlist-menu-divider), body:has(#band-status:not([hidden])) #empty-sample { display:none!important }
+#band-status:not([hidden]) {
+  display:block; min-height:36px; text-align:left; color:var(--acc); font-size:13px; font-weight:600;
+}
+#band-access {
+  margin:auto; width:min(440px,94vw); max-height:88dvh; overflow:auto; padding:20px;
+  color:var(--fg-1); background:var(--bg-1); border:1px solid var(--line-2); border-radius:var(--r);
+}
+#band-access::backdrop { background:rgb(0 0 0 / .6) }
+#band-access :is(.band-heading,li,form) { display:flex; gap:10px; align-items:center; justify-content:space-between }
+#band-access h2 { font-size:20px }
+#band-access h3 { font-size:15px }
+#band-access p { color:var(--fg-2); font-size:14px; line-height:1.5; margin:10px 0 16px; overflow-wrap:anywhere }
+#band-access #band-account { color:var(--fg-1); font-weight:600; margin-bottom:0 }
+#band-access button { min-height:40px; flex-shrink:0 }
+#band-manage { margin-top:18px; padding-top:16px; border-top:1px solid var(--line-2) }
+#band-email { background:var(--bg-0); color:var(--fg-1); border:1px solid var(--line-2); border-radius:var(--r); padding:10px; min-width:0; flex:1; font-size:16px }
+#band-access ul { padding:0 }
+#band-access li { margin-top:12px; font-size:14px; overflow-wrap:anywhere }

@@ -1,3 +1,4 @@
+import { requireEditor } from '../data/band.js';
 import { $, dom, hideModal, showModal, toast } from '../core/dom.js';
 import { state } from '../core/state.js';
 import { escHtml, uid } from '../core/utils.js';
@@ -6,6 +7,7 @@ import { closeSidebar } from './navigation.js';
 
 // SETLIST EDITOR MODAL
 function openSetlistEditor(id) {
+  if (!requireEditor()) return;
   const editing = !!id && id !== 'all';
   const sl = editing ? state.setlists.find((s) => s.id === id) : null;
   dom.setlistTitle.textContent = editing ? 'Edit setlist' : 'New setlist';
@@ -54,7 +56,7 @@ dom.setlistClose.addEventListener('click', closeSetlistEditor);
 dom.setlistCancel.addEventListener('click', closeSetlistEditor);
 dom.setlistModal.addEventListener('click', (e) => { if (e.target === dom.setlistModal) closeSetlistEditor(); });
 
-dom.setlistSave.addEventListener('click', () => {
+dom.setlistSave.addEventListener('click', async () => {
   const name = dom.setlistName.value.trim();
   if (!name) { toast('Setlist needs a name', 'err'); dom.setlistName.focus(); return; }
   const id = dom.setlistId.value || uid('sl');
@@ -66,17 +68,17 @@ dom.setlistSave.addEventListener('click', () => {
   selected.forEach((sid) => { if (!newOrder.includes(sid)) newOrder.push(sid); });
 
   const sl = { id, name, songIds: newOrder, updatedAt: Date.now() };
-  if (saveSetlist(sl) === false) return;
+  if (await saveSetlist(sl) === false) return;
   state.activeSetlistId = id;
   closeSetlistEditor();
   notifyLibraryChange();
 });
 
-dom.setlistDelete.addEventListener('click', () => {
+dom.setlistDelete.addEventListener('click', async () => {
   const id = dom.setlistId.value;
   if (!id || id === 'all') return;
   if (!confirm('Delete this setlist? Songs in your library are not affected.')) return;
-  deleteSetlist(id);
+  if (await deleteSetlist(id) === false) return;
   closeSetlistEditor();
 });
 

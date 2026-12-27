@@ -19,7 +19,7 @@
 
 I'm a working musician. Every existing setlist app either (a) costs money to do basic things, (b) needs a constant internet connection on stage, or (c) is built by people who've never had to flip a chord chart at 124 BPM with sweaty hands.
 
-RiffDeck is the app I wished existed: **a fast, offline-first chord chart that auto-scrolls to the beat, transposes on the fly, and stays in sync across devices** for the rest of the band.
+RiffDeck is the app I wished existed: **a fast, offline-first chord chart that scrolls at your chosen speed, transposes on the fly, and stays in sync across devices** for the rest of the band.
 
 > _Built for musicians who play. Not for designers who don't._
 
@@ -56,7 +56,9 @@ The index is built locally on demand. The two libraries never share an index. Ru
 
 Choose **Band** or **Personal** in the sidebar. On phones, open the menu first.
 
-- **Band** uses the existing Firebase library, shared setlists and offline cache. The regular app URL and shared setlist links open Band.
+- **Band** is public. Anyone can read and cache its songs and setlists. Only the owner and invited Google accounts can edit or delete them while connected. Use Personal for private material.
+- Open **Band → Band · Read only → Sign in with Google** in the sidebar. The owner can grant or remove editor access by exact Google email. Adding access sends no email. A removed editor retains public viewing access. Signing out of Band leaves Personal signed in separately.
+- Check that the save has finished before closing the tab. Cached Band charts remain readable offline. Band has no durable offline edit queue yet.
 - **Personal** keeps songs and setlists in this browser profile on this site. It never connects to the Band database. Bookmark [Personal](https://macchant.github.io/Riffdeck/?library=personal) to open it directly.
 - Edit a song to enter comma-separated categories such as `Japanese, J-Rock, Anime`. Choose a category in the sidebar and use the star next to a song to mark it as a favorite. The star beside the category filter shows only favorites. Favorites are local to each library and browser. Categories on Band songs are shared.
 - On opening Personal, RiffDeck copies the Japan library and setlists once if they exist in the same browser profile and origin. It keeps the original data intact, tags new songs as Japanese and remaps setlist references. Existing matching songs are kept.
@@ -108,9 +110,9 @@ Example bulk import with a manual Japanese reading and automatic Korean reading
 For existing romanized charts, keep the chord chart in `content` and supply the companion text in `originalLyrics`. See [third-party notices](vendor/NOTICES.txt) for library and dictionary credits.
 
 ### 👥 Band sync
-- **Real-time Firebase Realtime Database** — edit on one device, instantly visible on another.
-- **Setlist share-links** — `?s=<setlistId>` opens the same set on bandmates' phones.
-- **Drag-reorder** songs within a setlist. Multiple named setlists (Friday Gig, Acoustic, Rehearsal).
+- **Firebase Realtime Database** updates the shared library. Reopen a chart to pick up a remote edit to the currently displayed song.
+- **Direct setlist URLs** — `?s=<setlistId>` opens the same set on bandmates' phones.
+- **Editors can drag-reorder** songs within a setlist. Multiple named setlists (Friday Gig, Acoustic, Rehearsal).
 
 ---
 
@@ -137,7 +139,7 @@ JavaScript timers (`setInterval`) drift by ~10–50ms per minute on busy threads
 Parses ChordPro tokens with a regex aware of slash chords (`G/B`), accidentals (`F#m7`, `Bb6`), and extensions (`Cmaj7add9`). Transposition operates on the **root + bass** independently using a 12-note chromatic table, then re-prints in the user's preferred accidental style.
 
 ### Optimistic offline-first
-Songs are written to `localStorage` first, then fanned out to Firebase. On boot, the app reads from `localStorage` immediately (zero perceived latency), then reconciles with Firebase in the background. If Firebase is unreachable (a club basement with bad Wi-Fi), the app keeps working — and resyncs when connectivity returns.
+Band reads cached public charts while Firebase connects. The app enables changes after verifying the editor role and receiving both library snapshots. Save confirmation requires a server acknowledgement. The optional Personal sync uses a separate Firebase app and Firestore rules.
 
 ### Print stylesheet as a "nuclear reset"
 The print CSS strips every screen color, shadow, font, and chrome element to render a pure black-on-white serif chart. Browsers' default headers/footers are the only thing the user has to disable.
@@ -149,9 +151,9 @@ The print CSS strips every screen color, shadow, font, and chrome element to ren
 | Layer | Choice | Why |
 |---|---|---|
 | **Build** | Native ES modules, no build step | Fast iteration, easy GitHub Pages deploy, no `node_modules` to babysit. |
-| **Realtime** | Firebase Realtime DB | Sub-100ms sync across devices, free tier covers most bands. |
+| **Realtime** | Firebase Realtime DB | Public Band charts and restricted edits. |
 | **Audio** | Web Audio API | Sample-accurate metronome scheduling. |
-| **State** | `localStorage` + Firebase | Offline-first, resync on reconnect. |
+| **State** | `localStorage` + Firebase | Cached Band reading and separate Personal storage. |
 | **Offline** | Service worker + cached app shell | App shell cached; works at the gig with no wifi. |
 | **UI** | Vanilla JS + Custom CSS | Tiny bundle, CSS custom properties, dark & light themes. |
 | **Fonts** | Inter (UI) + IBM Plex Mono (chords) | Maximum chord-chart legibility. |
@@ -195,12 +197,13 @@ Open `http://localhost:8080`.
 
 ### 3. (Optional) point at your own Firebase
 
-The repo ships with a working Firebase config so the demo runs out of the box. To use your own database for private band data:
+The bundled web configuration points to a public Band library. For your own deployment use a separate project and keep credentials and backups outside the web root.
 
-1. Create a project at [console.firebase.google.com](https://console.firebase.google.com).
-2. Create a Realtime Database with access restricted to the intended band members. The current Band client has no sign-in flow. A private deployment needs Band authentication and matching rules before it can sync.
-3. Update `firebaseConfig` in `js/core/config.js` with the web app configuration. Keep service account keys outside this project.
-4. Test read and write permissions in the Firebase emulator before publishing. Personal sign-in and Firestore rules are independent of Band access.
+1. Create a Realtime Database and enable Google sign-in. Authorize the hosting domain and set the public web configuration in `js/core/config.js`.
+2. Review `database.rules.json`. Songs and setlists are publicly readable. The root and editor directory are restricted. A private band needs a different read policy.
+3. Back up data and rules before changing an existing instance. Review any existing role entries. Test against a loopback Database emulator on port 9104 with project ID `demo-riffdeck`. Run `node tools/test-band-rules.cjs` then `node tools/test-band-access.cjs` with Firebase 11.10, @firebase/rules-unit-testing 4 and Playwright installed.
+4. Deploy only Realtime Database rules. Verify public root access is denied before using an administrator account in Firebase Console to set `bandRoles/<encoded-address>` to the string `owner`. Lowercase the verified Google email and replace every dot with a comma. Never store real roles in Git or expose them through public paths. Only administrators can assign or change ownership.
+5. Sign in on Band to manage invited editors. Personal sign-in, local history and Firestore rules are independent.
 
 ### 4. Deploy
 

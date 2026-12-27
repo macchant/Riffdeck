@@ -136,6 +136,7 @@
         <span><strong id="personal-label">Local only</strong><small id="personal-account"></small></span>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>
       </button>
+      <button id="band-status" hidden aria-haspopup="dialog" aria-controls="band-access">Band · Read only ›</button>
       <div id="library-note"></div>
       <div id="library-search"></div>
       <div class="library-filter">
@@ -343,6 +344,24 @@
   <div id="sheet-edit"></div>
 </dialog>
 <!-- First-time mobile coach mark for the hamburger menu -->
+<dialog id="band-access" aria-labelledby="band-heading">
+  <div class="band-heading">
+    <h2 id="band-heading">Band access</h2>
+    <button id="band-close" class="icon-btn" aria-label="Close Band access">✕</button>
+  </div>
+  <p id="band-account"></p>
+  <p id="band-message" role="status"></p>
+  <button class="btn-primary" id="band-login" disabled>Sign in with Google</button>
+  <section id="band-manage" hidden>
+    <h3>Editors</h3>
+    <p>Editors can add, change and delete Band songs and setlists. No invitation email is sent.</p>
+    <form id="band-invite">
+      <input type="email" id="band-email" placeholder="Google account email" aria-label="Editor Google email" required maxlength="254" autocomplete="off">
+      <button type="submit" class="btn-primary">Add editor</button>
+    </form>
+    <ul id="band-editors"></ul>
+  </section>
+</dialog>
 <div id="menu-tip" class="menu-tip" role="status" aria-live="polite">
   <span class="menu-tip-arrow" aria-hidden="true"></span>
   <span class="menu-tip-text">Tap here to open your songs</span>

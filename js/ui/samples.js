@@ -1,3 +1,4 @@
+import { personal } from '../core/state.js';
 import { dom, toast } from '../core/dom.js';
 import { uid } from '../core/utils.js';
 import { saveSong } from '../data/library.js';
@@ -5,6 +6,7 @@ import { loadSong } from '../player/song.js';
 
 /* ── Sample charts for first-run empty stage ── */
 dom.emptySample?.addEventListener('click', () => {
+  if (!personal) return;
   const samples = [
     {
       id: uid('s'),

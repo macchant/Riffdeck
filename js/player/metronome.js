@@ -1,3 +1,4 @@
+import { canEdit } from '../data/band.js';
 import { dom, toast } from '../core/dom.js';
 import { currentSong, state } from '../core/state.js';
 import { saveSong } from '../data/library.js';
@@ -108,6 +109,7 @@ function nudgeBpm(delta) {
   dom.uiBpm.textContent = next;
   if (state.metro.playing) { stopMetronome(); startMetronome(); }
   clearTimeout(bpmSaveTimer);
+  if (!canEdit()) return; // Viewer tempo adjustments stay on this device.
   bpmSaveTimer = setTimeout(() => {
     // A pending BPM adjustment must never rewrite a newer edit or resurrect a deletion.
     if (state.library.includes(song)) saveSong(song, true);

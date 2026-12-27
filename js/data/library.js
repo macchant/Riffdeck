@@ -1,56 +1,27 @@
-import { firebaseConfig } from '../core/config.js';
+import { connectBand, requireEditor } from './band.js';
 import { $, setStatus, toast } from '../core/dom.js';
 import { libraryEvents, saveFavorites, favorites, personal, personalKey, state } from '../core/state.js';
 import { categoriesOf, uid } from '../core/utils.js';
 import { findExistingSong, normalizeSong } from './format.js';
 
-// FIREBASE INIT (with localStorage fallback)
+// Cached Band data remains readable while remote access is checked.
 async function initFirebase() {
   if (personal) return;
   try {
-    // Keep third-party database scripts out of Personal entirely.
-    await Promise.all(['app', 'database'].map(module => new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.async = false;
-      script.src = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-' + module + '-compat.js';
-      script.onload = resolve;
-      script.onerror = () => reject(new Error('Firebase SDK unavailable'));
-      document.head.append(script);
-    })));
-    if (!firebaseConfig.apiKey) throw new Error('No API key');
-    window.firebase.initializeApp(firebaseConfig);
-    state.db = window.firebase.database();
-
-    // Songs
-    state.db.ref('setlist').on('value', (snap) => {
-      const data = snap.val();
-      // Normalize: ensure every song has a string id (legacy data used numeric Date.now())
-      state.library = data ? Object.values(data).map((s) => ({ ...s, id: String(s.id) })) : [];
-      persistLocal();
-      setStatus(true, 'LIVE SYNC');
+    await connectBand(data => {
+      state.library = Object.values(data || {}).map(s => ({...s, id:String(s.id)}));
       notifyLibraryChange();
-    }, (err) => {
-      console.error('Firebase songs read error:', err);
-      setStatus(false, 'SYNC ERROR');
-      fallbackLocal();
-    });
-
-    // Setlists
-    state.db.ref('setlists').on('value', (snap) => {
-      const data = snap.val();
-      state.setlists = data ? Object.values(data).map((sl) => ({ ...sl, songIds: (sl.songIds || []).map(String) })) : [];
-      persistLocal();
-      // Apply pending share-link param now that setlists are loaded
-      if (state._pendingSetlistId && state.setlists.find((s) => s.id === state._pendingSetlistId)) {
+    }, data => {
+      state.setlists = Object.values(data || {}).map(sl => ({...sl,songIds:(sl.songIds || []).map(String)}));
+      if (state._pendingSetlistId && state.setlists.some(sl => sl.id === state._pendingSetlistId)) {
         state.activeSetlistId = state._pendingSetlistId;
         state._pendingSetlistId = null;
       }
       notifyLibraryChange();
-    });
-  } catch (err) {
-    console.error('Firebase init error:', err);
+    }, persistLocal);
+  } catch {
     setStatus(false, 'OFFLINE');
-    fallbackLocal();
+    $('band-message').textContent = 'Band access unavailable. Reload when online to sign in.';
   }
 }
 function personalSnapshot() {
@@ -154,25 +125,38 @@ function persistLocal() {
   try {
     localStorage.setItem('riff.library', JSON.stringify(state.library));
     localStorage.setItem('riff.setlists', JSON.stringify(state.setlists));
-  } catch {}
+  } catch {
+    toast('Band cache unavailable. Offline playback may be out of date.', 'warn');
+    return false;
+  }
   return true;
 }
 
 function saveSong(song, silent) {
+  if (!requireEditor()) return false;
   song.id = String(song.id);
+  if (!personal) return state.db.write({['setlist/'+song.id]: song}, silent ? '' : 'Saved');
   const idx = state.library.findIndex((s) => s.id === song.id);
   if (idx > -1) state.library[idx] = song; else state.library.push(song);
   if (!persistLocal()) return false;
-  if (state.db) {
-    return state.db.ref('setlist/' + song.id).set(song)
-      .then(() => { if (!silent) toast('Saved', 'ok'); })
-      .catch((e) => { console.error(e); toast('Saved locally — offline?', 'warn'); });
-  }
   notifyLibraryChange();
   if (!silent) toast('Saved locally', 'ok');
 }
 
 function deleteSong(id) {
+  if (!requireEditor()) return false;
+  if (!personal) {
+    const changes = {['setlist/'+id]:null};
+    for (const list of state.setlists) {
+      if (list.songIds.includes(id)) changes['setlists/'+list.id] = {
+        ...list, songIds:list.songIds.filter(sid=>sid!==id), updatedAt:Date.now()
+      };
+    }
+    return state.db.write(changes,'Track deleted').then(ok=>{
+      if (ok && favorites.delete(id)) saveFavorites();
+      return ok;
+    });
+  }
   // Also remove from any setlists it belongs to
   state.setlists.forEach((sl) => {
     if (Array.isArray(sl.songIds) && sl.songIds.includes(id)) {
@@ -183,33 +167,24 @@ function deleteSong(id) {
   state.library = state.library.filter((s) => s.id !== id);
   if (favorites.delete(id)) saveFavorites();
   if (!persistLocal()) return false;
-  if (state.db) {
-    return state.db.ref('setlist/' + id).remove()
-      .then(() => toast('Track deleted'))
-      .catch(() => toast('Deleted locally — offline?', 'warn'));
-  }
   notifyLibraryChange();
   toast('Track deleted');
 }
 
 function saveSetlist(sl, silent) {
+  if (!requireEditor()) return false;
   sl.updatedAt = Date.now();
+  if (!personal) return state.db.write({['setlists/'+sl.id]:sl}, silent ? '' : 'Setlist saved');
   const idx = state.setlists.findIndex((s) => s.id === sl.id);
   if (idx > -1) state.setlists[idx] = sl; else state.setlists.push(sl);
   if (!persistLocal()) return false;
-  if (state.db) {
-    return state.db.ref('setlists/' + sl.id).set(sl)
-      .then(() => { if (!silent) toast('Setlist saved', 'ok'); })
-      .catch(() => toast('Saved setlist locally — offline?', 'warn'));
-  }
   notifyLibraryChange();
   if (!silent) toast('Setlist saved', 'ok');
 }
 
 function deleteSetlist(id) {
-  if (state.db) {
-    state.db.ref('setlists/' + id).remove();
-  }
+  if (!requireEditor()) return false;
+  if (!personal) return state.db.write({['setlists/'+id]:null}, 'Setlist deleted');
   state.setlists = state.setlists.filter((s) => s.id !== id);
   if (state.activeSetlistId === id) state.activeSetlistId = 'all';
   if (!persistLocal()) return;

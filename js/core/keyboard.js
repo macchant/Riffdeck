@@ -16,7 +16,7 @@ import { closeShortcuts, openShortcuts } from '../ui/view.js';
 
 // KEYBOARD SHORTCUTS
 function onKey(e) {
-  if ($('chord-library').open || $('backups').open || $('scale-ref').open || settings.open) return;
+  if ($('band-access').open || $('chord-library').open || $('backups').open || $('scale-ref').open || settings.open) return;
   // Ignore when typing in form fields
   const tag = (e.target && e.target.tagName) || '';
   const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
