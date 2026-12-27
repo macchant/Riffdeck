@@ -76,6 +76,7 @@ dom.uiTabs.addEventListener('click',event=>{
   if (state.scrolling) stopScroll();
   $('scale-ref').classList.add('single-chord');
   $('scale-title').textContent=symbol;
+  $('explore-chord').hidden = !chord;
   $('scale-base').textContent='Guitar positions';
   $('scale-function').textContent=chord?'Chord tones':'';
   $('scale-tones').textContent=chord?chord.notes.join(' · '):'';

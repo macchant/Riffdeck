@@ -117,6 +117,7 @@ function renderAll() {
   } else if (!state.currentSongId && songs.length) {
     loadSong(songs[0].id);
   }
+  libraryEvents.dispatchEvent(new Event('library-rendered'));
 }
 
 function renderSongList(filter = '') {

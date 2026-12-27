@@ -1,4 +1,22 @@
 /* Workspace controls shared across themes */
+#chord-library {
+  width:100%; max-width:100%; height:100dvh; max-height:100dvh;
+  background:var(--bg-0); color:var(--fg-0); border:0; padding:0; overflow:hidden;
+}
+#chord-library::backdrop { background:var(--bg-0) }
+#btn-chord-library {
+  display:flex; align-items:center; gap:10px; flex:none; padding:0 18px;
+  min-height:46px; color:var(--fg-1); font-weight:550; border-top:1px solid var(--line);
+}
+#btn-chord-library svg:first-child { color:var(--acc) }
+#btn-chord-library svg:last-child { margin-left:auto; color:var(--fg-3) }
+#btn-chord-library:hover { background:var(--bg-2) }
+#app-tools:not(.expanded) #tools-chords, #explore-chord { display:none }
+#scale-ref.single-chord #explore-chord:not([hidden]) {
+  display:block; width:100%; min-height:44px; margin-top:12px; border-top:1px solid var(--line);
+  color:var(--acc); font-weight:600; text-align:left;
+}
+@media print { #chord-library { display:none } }
 @media screen {
   .setlist-menu:not(.open), .sidebar [hidden] { display:none }
   .album3, .song-row.active::before { display:none }

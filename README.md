@@ -27,6 +27,17 @@ RiffDeck is the app I wished existed: **a fast, offline-first chord chart that a
 
 ## ✨ Features
 
+### Chord Library
+
+Open **Chord library** in the sidebar or the phone’s **•••** menu. Tap a chord on a chart and choose **Explore chord** to start with the shape you are playing. The explorer pauses auto-scroll and is unavailable while Stage is locked.
+
+- Press **/** to search by chord or suffix. Counts are distinct songs across the current Band or Personal library, independent of setlist filters.
+- **Original** uses the written charts. **As played** applies each song’s saved transpose, including slash bass notes.
+- Change guitar positions and use **Hear chord** to hear the selected voicing. Unsupported extensions retain their song locations without a guessed diagram.
+- Select a song and use **Next match** to move through a read-only chord chart. Close it to return to the explorer without changing the player’s song.
+
+The index is built locally on demand. The two libraries never share an index. Run `node --experimental-default-type=module --test tools/test-chord-index.mjs` for the music tests and `node tools/test-chord-library.cjs` with Playwright for the browser tests.
+
 ### 🎤 On stage
 - **Smooth auto-scroll** — `requestAnimationFrame`-driven constant-rate scrolling (`1–10` speed), remembered per song.
 - **Web Audio metronome** — drift-free, accent on beat 1, restarts cleanly when BPM changes.

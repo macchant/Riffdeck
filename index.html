@@ -96,6 +96,10 @@
       <div class="sync-dot" id="sync-dot"></div>
       <span id="sync-text">CONNECTING</span>
     </div>
+    <button id="tools-chords" class="icon-btn" aria-haspopup="dialog" aria-controls="chord-library">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M9 4v16m6-16v16"/><circle cx="9" cy="8" r="2" fill="currentColor"/></svg>
+      <span class="tool-label">Chord library</span>
+    </button>
     <!-- Theme Toggle: Sun/Moon icon -->
     <button class="icon-btn" id="btn-theme" aria-label="Toggle light/dark theme" title="Toggle theme">
       <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -147,6 +151,11 @@
       <span class="count" id="songs-count">0 songs</span>
     </div>
     <div class="song-list" id="song-list"></div>
+    <button id="btn-chord-library" aria-controls="chord-library" aria-haspopup="dialog">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M9 4v16m6-16v16"/><circle cx="9" cy="8" r="2" fill="currentColor"/><circle cx="15" cy="16" r="2" fill="currentColor"/></svg>
+      Chord library
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+    </button>
     <div class="sidebar-bottom">
       <button class="btn-primary" id="btn-add-song">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -414,6 +423,7 @@
 </div>
 
 <!-- ══════════════════════════════════════ BULK IMPORT ══════════════════════════════════════ -->
+<dialog id="chord-library" aria-label="Chord library"></dialog>
 <dialog id="scale-ref" aria-labelledby="scale-title">
   <form method="dialog"><button aria-label="Close scale reference">×</button></form>
   <h2 id="scale-title"></h2>
@@ -432,6 +442,7 @@
     <svg id="scale-guitar" viewBox="0 0 178 182" role="img"></svg>
   </div>
   <small>Standard tuning · Low E to high E · × mute · ○ open</small>
+  <button id="explore-chord" aria-haspopup="dialog" aria-controls="chord-library">Explore chord →</button>
 </dialog>
 
 <dialog id="backups" aria-labelledby="backup-title">

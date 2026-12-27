@@ -32,7 +32,7 @@ const server = http.createServer((req, res) => {
     await page.addInitScript(() => {
       const song = {id:'demo',title:'Offline test',content:'[Verse]\n[C]Test',key:'C'};
       localStorage.setItem('riff.personal.v1', JSON.stringify({songs:[song],setlists:[],japanImported:true}));
-      localStorage.setItem('riff.library', JSON.stringify([{...song,title:'Band test'}]));
+      localStorage.setItem('riff.library', JSON.stringify([{...song,title:'Band test',content:'[Intro]\n[Bb]Test'}]));
     });
     await page.goto(base + '?library=personal');
     await page.waitForFunction(() => navigator.serviceWorker.controller);
@@ -41,11 +41,23 @@ const server = http.createServer((req, res) => {
     await page.goto(base + '?library=personal&offline=1');
     await page.waitForSelector('.song-row');
     assert.equal(await page.innerText('#ui-title'), 'Offline test');
+    await page.click('#btn-chord-library');
+    await page.waitForSelector('#chord-library[open] .neck');
+    assert.equal(await page.innerText('#chord-library #scope'), 'Personal');
+    assert.equal(await page.innerText('#chord-library #symbol'), 'C');
+    assert.deepEqual(await page.locator('#chord-library .track strong').allTextContents(), ['Offline test']);
+    await page.click('#chord-library #exit');
     await page.click('#stage-toggle');
     assert.equal(await page.getAttribute('#stage-lock','aria-pressed'), 'true');
     await page.goto(base + '?offline=1');
     await page.waitForSelector('.song-row');
     assert.equal(await page.innerText('#ui-title'), 'Band test');
+    await page.click('#btn-chord-library');
+    await page.waitForSelector('#chord-library[open] .neck');
+    assert.equal(await page.innerText('#chord-library #scope'), 'Band');
+    assert.equal(await page.innerText('#chord-library #symbol'), 'Bb');
+    assert.equal(await page.innerText('#chord-library .track strong'), 'Band test');
+    await page.click('#chord-library #exit');
     await page.click('#stage-toggle');
     assert.equal(await page.getAttribute('#stage-lock','aria-pressed'), 'true');
     assert.deepEqual(errors, []);
