@@ -4,10 +4,39 @@
  *   - Static assets (manifest, icons): cache-first
  *   - Firebase / YouTube: passthrough (network-only)
  */
-const CACHE = 'riffdeck-v3.0-personal-11.7';
+const CACHE = 'riffdeck-v3.0-stage-11.9';
 const APP_SHELL = [
   './',
   './index.html',
+  './js/app.js',
+  './js/core/config.js',
+  './js/core/dom.js',
+  './js/core/keyboard.js',
+  './js/core/state.js',
+  './js/core/utils.js',
+  './js/data/format.js',
+  './js/data/library.js',
+  './js/music/chords.js',
+  './js/music/guitar.js',
+  './js/music/nashville.js',
+  './js/player/metronome.js',
+  './js/player/position.js',
+  './js/player/scroll.js',
+  './js/player/song.js',
+  './js/player/stage.js',
+  './js/player/video.js',
+  './js/player/wake.js',
+  './js/ui/chart.js',
+  './js/ui/editor.js',
+  './js/ui/guitar.js',
+  './js/ui/import.js',
+  './js/ui/library.js',
+  './js/ui/navigation.js',
+  './js/ui/samples.js',
+  './js/ui/setlist.js',
+  './js/ui/settings.js',
+  './js/ui/view.js',
+  './styles/performance.css',
   './styles/base.css',
   './styles/chart.css',
   './styles/dialogs.css',
@@ -47,7 +76,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => ['riffdeck-v1.8','riffdeck-v1.9','riffdeck-v2.0','riffdeck-v2.1','riffdeck-v3-preview1','riffdeck-v3.0-stage-black','riffdeck-v3.0-phase-11','riffdeck-v3.0-clickable-chords','riffdeck-v3.0-play-highlight','riffdeck-v3.0-amber','riffdeck-v3.0-mobile-11.5','riffdeck-v3.0-workspace-11.6'].includes(k)).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => ['riffdeck-v1.8','riffdeck-v1.9','riffdeck-v2.0','riffdeck-v2.1','riffdeck-v3-preview1','riffdeck-v3.0-stage-black','riffdeck-v3.0-phase-11','riffdeck-v3.0-clickable-chords','riffdeck-v3.0-play-highlight','riffdeck-v3.0-amber','riffdeck-v3.0-mobile-11.5','riffdeck-v3.0-workspace-11.6','riffdeck-v3.0-personal-11.7'].includes(k)).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -60,28 +89,26 @@ self.addEventListener('fetch', (event) => {
   // Skip cross-origin — Firebase and YouTube go straight to network
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML / JS / CSS
-  if (req.destination === 'document' || req.destination === 'script' || req.destination === 'style' || url.pathname.endsWith('/') || url.pathname.endsWith('.html')) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-          return res;
-        })
-        .catch(() => caches.match(req).then((m) => m || caches.match('./index.html')))
-    );
-    return;
-  }
-
-  // Cache-first for everything else (icons, manifest)
-  event.respondWith(
-    caches.match(req).then((cached) =>
-      cached || fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
-        return res;
-      })
-    )
-  );
+  const documentRequest = req.destination === 'document' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+  const networkFirst = documentRequest || req.destination === 'script' || req.destination === 'style';
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    if (!networkFirst) {
+      const cached = await cache.match(req);
+      if (cached) return cached;
+    }
+    let response;
+    try {
+      response = await fetch(req);
+    } catch (error) {
+      const cached = await cache.match(req) || (documentRequest && await cache.match('./index.html'));
+      if (cached) return cached;
+      throw error;
+    }
+    if (response.ok) {
+      const copy = response.clone();
+      event.waitUntil(cache.put(req, copy).catch(() => {}));
+    }
+    return response;
+  })());
 });

@@ -1,0 +1,56 @@
+// Exercise the deployed module paths and the real service worker under a Pages subpath.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const { chromium } = require('playwright');
+
+const types = {
+  html:'text/html', js:'text/javascript', css:'text/css', woff2:'font/woff2',
+  png:'image/png', svg:'image/svg+xml', webmanifest:'application/manifest+json'
+};
+const server = http.createServer((req, res) => {
+  const path = new URL(req.url, 'http://localhost').pathname;
+  const file = path.slice('/Riffdeck/'.length) || 'index.html';
+  if (!path.startsWith('/Riffdeck/') ||
+      !/^(?:index\.html|sw\.js|personal-sync\.js|manifest\.webmanifest|(?:js\/(?:[\w-]+\/)?|styles\/|assets\/fonts\/|vendor\/|icons\/)[\w.-]+\.(?:js|css|woff2|png|svg))$/.test(file) ||
+      !fs.existsSync(file)) return res.writeHead(404).end();
+  res.setHeader('Content-Type', types[file.split('.').pop()]);
+  res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'");
+  if (file === 'js/core/config.js') return res.end('export const firebaseConfig = {};');
+  fs.createReadStream(file).pipe(res);
+});
+
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port + '/Riffdeck/';
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.setDefaultTimeout(7000);
+    await page.addInitScript(() => {
+      const song = {id:'demo',title:'Offline test',content:'[Verse]\n[C]Test',key:'C'};
+      localStorage.setItem('riff.personal.v1', JSON.stringify({songs:[song],setlists:[],japanImported:true}));
+      localStorage.setItem('riff.library', JSON.stringify([{...song,title:'Band test'}]));
+    });
+    await page.goto(base + '?library=personal');
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.context().setOffline(true);
+    // This exact URL has never been cached. The app shell must handle navigation.
+    await page.goto(base + '?library=personal&offline=1');
+    await page.waitForSelector('.song-row');
+    assert.equal(await page.innerText('#ui-title'), 'Offline test');
+    await page.click('#stage-toggle');
+    assert.equal(await page.getAttribute('#stage-lock','aria-pressed'), 'true');
+    await page.goto(base + '?offline=1');
+    await page.waitForSelector('.song-row');
+    assert.equal(await page.innerText('#ui-title'), 'Band test');
+    await page.click('#stage-toggle');
+    assert.equal(await page.getAttribute('#stage-lock','aria-pressed'), 'true');
+    assert.deepEqual(errors, []);
+    console.log('PASS offline Personal and Band, Stage, service worker and Pages subpath');
+  } finally {
+    await browser.close();
+  }
+})().catch(e => {console.error(e);process.exitCode=1;}).finally(() => server.close());

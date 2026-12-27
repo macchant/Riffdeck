@@ -117,6 +117,8 @@ const { chromium } = require('playwright');
     assert.equal(await p.isVisible('body>header'),true);
     assert.equal(await p.isVisible('#video-panel'),false);
     await tap('#stage-toggle');
+    assert.equal(await p.isVisible('#btn-video'),false);
+    await tap('#stage-lock');
     await tap('#btn-video');
     assert.equal(await p.isVisible('#video-panel'),true);
     await p.evaluate(()=>loadSong('no-video'));

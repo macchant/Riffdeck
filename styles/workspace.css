@@ -1,9 +1,14 @@
 /* Workspace controls shared across themes */
 @media screen {
   .setlist-menu:not(.open), .sidebar [hidden] { display:none }
-  .album3, .track-meta-line::before, .song-row.active::before { display:none }
-  .track-head .track-title-display { font-weight:700 }
-  .track-head .track-meta-line { color:var(--fg-2); font-weight:500; letter-spacing:0 }
+  .album3, .song-row.active::before { display:none }
+  .song3 { align-items:baseline; gap:clamp(6px, .8vw, 12px) }
+  .song3 > * { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .track-head .track-title-display { font-weight:700; color:var(--fg-0) }
+  .track-head .track-meta-line:not(:empty) {
+    display:block; flex:none; max-width:40%; font-weight:600; letter-spacing:0; color:var(--acc);
+  }
+  .track-meta-line:not(:empty)::before { content:'·'; color:var(--fg-3); margin-right:clamp(6px, .8vw, 12px) }
   .track-pill .val, #scroll-speed, #ui-trans { font-family:var(--font-mono) }
   .track-pill.accent .val { color:var(--acc) }
   .popup { position:relative }
@@ -82,9 +87,8 @@
   #notation { border:0; background:none; font-weight:500; font-size:14px; min-height:42px }
   #notation:hover { background:var(--bg-2) }
   select option { background:var(--bg-1); color:var(--fg-1) }
-  .song3 { flex-direction:column-reverse }
   .track-head { border-bottom:1px solid var(--line); padding-block:18px }
-  .track-head .track-meta-line { font-size:16px }
+  .track-head .track-meta-line { font-size:clamp(16px, 1.4vw, 20px) }
   .track-head .track-title-display { font-size:clamp(24px,2.3vw,32px) }
   .track-pill { background:none; border:0; padding:0 6px }
   .track-pill .val { font-size:16px }

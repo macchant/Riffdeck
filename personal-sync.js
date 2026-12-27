@@ -1,3 +1,14 @@
+import { firebaseConfig } from './js/core/config.js';
+import { $, dom, setStatus, toast } from './js/core/dom.js';
+import { favorites, personal, personalKey, recentIds, state } from './js/core/state.js';
+import { downloadJson, normalizeSong } from './js/data/format.js';
+import { japanImported, lastPersonalSnapshot, markPersonalRestored, personalReady, personalSnapshot } from './js/data/library.js';
+import { stopMetronome } from './js/player/metronome.js';
+import { stopScroll } from './js/player/scroll.js';
+import { clearStage } from './js/player/song.js';
+import { paintStar, renderAll, saveFavorites } from './js/ui/library.js';
+import { closeSidebar } from './js/ui/navigation.js';
+
 // Loaded only on the Personal page. No cloud SDK until the user opts in.
 (() => {
   'use strict';
@@ -119,10 +130,9 @@
     try {
       const updated = JSON.stringify({songs:next.songs,setlists:next.setlists,japanImported:next.japanImported});
       localStorage.setItem(personalKey,updated);
-      lastPersonalSnapshot = updated;
+      markPersonalRestored(updated,next.japanImported);
       state.library = next.songs;
       state.setlists = next.setlists;
-      japanImported = next.japanImported;
       favorites.clear();
       next.stars.forEach(id=>favorites.add(id));
       saveFavorites();
@@ -131,15 +141,15 @@
       clearStage();
       state.activeSetlistId = 'all';
       dom.search.value = '';
-      showRecent = false;
+      state.showRecent = false;
       $('recent').setAttribute('aria-pressed','false');
       recentIds.length = 0;
-      favoritesOnly = false;
+      state.favoritesOnly = false;
       paintStar($('favorites'),false);
       $('category').value = '';
       renderAll();
     } finally { restoring = false; }
-    window.personalChanged();
+    personalChanged();
     toast('Restored Personal library', 'ok');
     return true;
   }
@@ -460,7 +470,7 @@
   // Song imports and setlist changes can perform multiple saves in one task.
   // Keep the completed edit as one version, without partial intermediate states.
   let pending = false;
-  window.personalChanged = () => {
+  function personalChanged() {
     if (restoring || !personalReady || pending) return;
     pending = true;
     queueMicrotask(() => {
@@ -470,6 +480,7 @@
       schedule();
     });
   };
+  window.addEventListener('riffdeck:personal-change',personalChanged);
   window.addEventListener('storage', e => {
     if (e.key === optedIn && e.newValue && !auth && !offline) prepareCloud();
     if (e.key === personalKey || e.key === null) {
@@ -489,5 +500,5 @@
   });
   cloudStatus(cloudEnabled ? 'Google sign-in is optional.' : 'Not configured yet. Local backups are available.');
   if (personalReady && stored(optedIn) && !offline) prepareCloud();
-  if (personalReady && lastPersonalSnapshot) window.personalChanged();
+  if (personalReady && lastPersonalSnapshot) personalChanged();
 })();

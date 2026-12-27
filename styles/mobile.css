@@ -4,12 +4,9 @@
   .mobile-only{display:flex}
   .stage .track-head{padding:3px 12px;border-bottom:1px solid var(--line);backdrop-filter:none;box-shadow:none!important}
   .stage .track-head-top{display:flex;gap:7px;margin:0}
-  .stage .song3{flex-direction:row;align-items:baseline;gap:7px;overflow:hidden}
-  .stage #ui-title,.stage #ui-artist{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;min-width:0}
   .stage #ui-title{font-size:17px;line-height:1.5;letter-spacing:-.025em}
-  .stage #ui-artist{order:1;max-width:40%;flex:none;font-size:13px;letter-spacing:0}
-  .stage #ui-artist:not(:empty)::before{content:'·';display:inline;margin-right:6px;background:none;mask:none;color:var(--fg-3)}
-  .stage #ui-artist:empty,.stage #ui-artist::before,.album3,#pill-bpm,.stage .chart-bar,
+  .stage #ui-artist{font-size:14px}
+  .album3,#pill-bpm,.stage .chart-bar,
   .stage #stage-label,.stage #pill-key .label,.stage #beat-dot{display:none}
   .stage #pill-key{height:44px;padding:0 7px;border:0;background:transparent!important}
   .stage #pill-key .val{font-size:15px;color:var(--acc)}

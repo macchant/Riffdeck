@@ -28,7 +28,7 @@ const storeStub = [
       await p.route('**/*', r=>{
         const url=r.request().url();
         if (url.startsWith(origin+'/google.firestore.') || url.startsWith(origin+'/v1/')) return r.continue();
-        if (url.startsWith(origin+'/?')) return r.fulfill({contentType:'text/html',body:fs.readFileSync('index.html','utf8').replace(/const firebaseConfig = \{[\s\S]+?\};/,'const firebaseConfig = {projectId:"demo-riffdeck",apiKey:"demo",appId:"demo"};')});
+        if (url.startsWith(origin+'/?')) return r.fulfill({contentType:'text/html',body:fs.readFileSync('index.html','utf8')});
         const send=body=>r.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body});
         if (url===origin+'/personal-sync.js') return send(fs.readFileSync('personal-sync.js','utf8').replace('const cloudEnabled = false','const cloudEnabled = true'));
         if (url===sdk+'firebase-app.js') return send(fs.readFileSync(path.join(root,'firebase-app.js'),'utf8'));

@@ -1,0 +1,66 @@
+/* The performance bar shares the existing transport and scroll speed. */
+#stage-lock, .performance-bar, #quick-speed, #wake-state, #up-next { display:none }
+#tab-panel { overflow-anchor:none }
+@media screen {
+  .performing #stage-lock {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    min-width:44px; min-height:44px; font-size:13px; font-weight:600; color:var(--fg-2);
+  }
+  .performing #stage-lock[aria-pressed=true] { color:var(--acc) }
+  #stage-lock[aria-pressed=true] .opened, #stage-lock[aria-pressed=false] .closed { display:none }
+  .stage-locked .controls > :is(.ctrl:not(:has(#scroll-speed)),#btn-more-ctrls,.controls-secondary),
+  .stage-locked .stage .controls #btn-video { display:none }
+  .stage-locked #position3 { opacity:1; cursor:default; pointer-events:none }
+  .performing .performance-bar {
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    margin:0 auto 5px; padding-inline:12px; min-height:34px;
+  }
+  #section-jump {
+    cursor:pointer; color:var(--fg-1); background:var(--bg-1); font-weight:600;
+    min-height:40px; font-size:13px; max-width:min(30%,240px); text-overflow:ellipsis;
+  }
+  .performing #wake-state { display:block; font-size:12px; color:var(--fg-3) }
+  .performing #up-next:not([hidden]) {
+    display:flex; align-items:baseline; gap:10px; margin:0 0 0 auto;
+    min-width:0; max-width:52%; font-size:13px; white-space:nowrap; color:var(--fg-3);
+  }
+  #up-next strong { font-weight:600; overflow:hidden; text-overflow:ellipsis; color:var(--fg-1) }
+  #up-next small { font:500 12px var(--font-mono); color:var(--fg-2) }
+  .performing .dock { padding-block:7px max(7px,env(safe-area-inset-bottom)) }
+  .performing .track-head { padding-block:10px }
+  .performing .controls .ctrl-btn { min-width:44px }
+  .performing .controls .ctrl { height:44px }
+  .performing .transport button { min-width:44px; min-height:44px }
+}
+@media screen and (max-width:900px) {
+  body.auto-scrolling:not(.video-large) .performance-bar, .performing .performance-bar {
+    display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0; margin:0;
+  }
+  #quick-speed { display:flex; align-items:center; margin-left:auto; flex:none }
+  #quick-speed button { width:44px; height:44px; color:var(--fg-1); font-size:20px }
+  #quick-value { font:600 13px var(--font-mono); min-width:42px; text-align:center }
+  #section-jump { max-width:calc(100% - 142px); min-width:0; min-height:44px }
+  .performing #up-next:not([hidden]) { max-width:none; flex:1; font-size:12px; gap:6px }
+  .performing #wake-state { display:none }
+  .performing .track-head-top { gap:2px }
+  .stage-locked .stage .controls #btn-more-ctrls { display:none }
+  .performing #lock-text { display:none }
+  .performing .stage .controls { position:relative }
+  .performing .performance-bar { position:relative; padding-bottom:0 }
+  .performing .dock { padding-block:3px max(3px,env(safe-area-inset-bottom)) }
+  .performing .stage .controls .transport { gap:clamp(3px,1.5vw,14px) }
+  .performing #section-jump { max-width:32% }
+  .stage-locked .performance-bar { padding-right:0 }
+  .stage-locked #quick-speed { display:contents }
+  .stage-locked #quick-speed button { position:absolute; top:calc(100% + 2px); z-index:2 }
+  .stage-locked #quick-slower { left:0 }
+  .stage-locked #quick-faster { right:0 }
+  .stage-locked #quick-value { color:var(--acc); text-align:right }
+  .performing:not(.stage-locked) #up-next:not([hidden]) { display:none }
+  .performing:not(.stage-locked) #section-jump { max-width:calc(100% - 142px) }
+}
+@media screen and (max-width:380px) {
+  .performing #up-next:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr); gap:1px }
+  #up-next span { display:none }
+  #up-next strong::before { content:'Next · '; color:var(--fg-3); font-weight:400 }
+}

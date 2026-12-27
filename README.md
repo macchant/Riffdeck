@@ -57,7 +57,7 @@ Browser storage is accessible to anyone using that profile and to scripts on the
 
 Open **Personal → Backups & sync**. The last eight saved versions are kept in IndexedDB on this device. **Download backup** saves a file including songs, setlists and favorites. **Restore file** or **Restore selected version** replaces the Personal library after confirmation. To merge just the songs, use Bulk import. Keep a downloaded copy on another device in case browser data is cleared.
 
-Personal cloud sync is optional on RiffDeck. It uses Google sign-in and a private Firestore document per account in Jakarta. Band data stays separate. Local backup and restore work without login. Choose **Set up Google sign-in** to load the cloud tools, then **Sign in with Google** and compare copies before enabling sync. **Use this device** uploads your local library. **Use cloud copy** replaces this device's Personal library. While connected, edits upload automatically. Changes from another device pause sync so you can choose which version to keep. Reconnect after a reload. Closing the page during a pending upload may leave only the local version updated. The cloud snapshot limit is 900 KB. Disconnecting leaves the local library and backup history on this device.
+Personal cloud sync is optional on RiffDeck. It uses Google sign-in and a private Firestore document per account in Jakarta. Band data stays separate. Local backup and restore work without login. Choose **Set up Google sign-in** to load the cloud tools, then **Sign in with Google** and compare copies before enabling sync. **Use this device** uploads your local library. **Use cloud copy** replaces this device's Personal library. While connected, edits upload automatically. Changes from another device pause sync so you can choose which version to keep. Google sign-in persists in the same browser. Sync resumes only if previously enabled and the copies agree. An empty device cannot overwrite a populated cloud library. Closing the page during a pending upload may leave only the local version updated. The cloud snapshot limit is 900 KB. Disconnecting leaves the local library and backup history on this device.
 
 #### Operator setup
 
@@ -137,17 +137,29 @@ The print CSS strips every screen color, shadow, font, and chrome element to ren
 
 | Layer | Choice | Why |
 |---|---|---|
-| **Build** | Zero build, single `index.html` | Fast iteration, easy GitHub Pages deploy, no `node_modules` to babysit. |
+| **Build** | Native ES modules, no build step | Fast iteration, easy GitHub Pages deploy, no `node_modules` to babysit. |
 | **Realtime** | Firebase Realtime DB | Sub-100ms sync across devices, free tier covers most bands. |
 | **Audio** | Web Audio API | Sample-accurate metronome scheduling. |
 | **State** | `localStorage` + Firebase | Offline-first, resync on reconnect. |
-| **Offline** | Service Worker + cache-first | App shell cached; works at the gig with no wifi. |
+| **Offline** | Service worker + cached app shell | App shell cached; works at the gig with no wifi. |
 | **UI** | Vanilla JS + Custom CSS | Tiny bundle, CSS custom properties, dark & light themes. |
-| **Fonts** | Inter (UI) + JetBrains Mono (chords) | Maximum chord-chart legibility. |
+| **Fonts** | Inter (UI) + IBM Plex Mono (chords) | Maximum chord-chart legibility. |
 
 ---
 
 ## 🏃 Run locally
+
+The page markup lives in `index.html`. `js/app.js` starts the player and loads `personal-sync.js` only for the Personal library.
+
+| Folder | Responsibilities |
+|---|---|
+| `js/core/` | DOM references, preferences, shortcuts and Firebase configuration |
+| `js/data/` | Import formats, local storage and Band sync |
+| `js/music/` | Chord parsing, Nashville numbers and guitar shapes |
+| `js/player/` | Stage controls, chart position, playback, metronome, video and screen wake lock |
+| `js/ui/` | Chart rendering, library, dialogs and responsive controls |
+
+When adding a module or stylesheet, include it in `APP_SHELL` in `sw.js` and update the cache name for the release. Run `node tools/test-offline.cjs` with Playwright and Chromium installed to verify an offline reload.
 
 ### 1. Clone
 
@@ -158,14 +170,14 @@ cd Riffdeck
 
 ### 2. Serve over HTTP
 
-The PWA / service worker won't register from `file://`, so use a local server:
+ES modules and the service worker require HTTP on localhost or HTTPS. Avoid `file://`, and start a local server.
 
 ```bash
 # Python
-python -m http.server 8080
+python -m http.server 8080 --bind 127.0.0.1
 
 # or Node
-npx http-server -p 8080
+npx http-server -a 127.0.0.1 -p 8080
 ```
 
 Open `http://localhost:8080`.
@@ -175,18 +187,9 @@ Open `http://localhost:8080`.
 The repo ships with a working Firebase config so the demo runs out of the box. To use your own database for private band data:
 
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com).
-2. Create a Realtime Database (test mode is fine while experimenting).
-3. Replace the `firebaseConfig` block near the bottom of `index.html` with your keys.
-4. Set security rules:
-
-   ```json
-   {
-     "rules": {
-       ".read": true,
-       ".write": "auth != null"
-     }
-   }
-   ```
+2. Create a Realtime Database with access restricted to the intended band members. The current Band client has no sign-in flow. A private deployment needs Band authentication and matching rules before it can sync.
+3. Update `firebaseConfig` in `js/core/config.js` with the web app configuration. Keep service account keys outside this project.
+4. Test read and write permissions in the Firebase emulator before publishing. Personal sign-in and Firestore rules are independent of Band access.
 
 ### 4. Deploy
 
@@ -196,11 +199,16 @@ Push to GitHub. In **Settings → Pages**, set source to the `main` branch. Done
 
 ## ⌨️ Keyboard shortcuts
 
+Choose **Stage** to lock editing, chord diagrams and accidental seeking. Playback, song changes, section jumps and speed remain accessible. Use the lock button or **L** to unlock, and **Esc** to leave Stage. The app requests a screen wake lock while Stage or auto-scroll is active on supported devices.
+
+Pedals that send keyboard events use the same controls. Page Up and Page Down move by section, or by 80% of a screen on charts without section headings.
+
 | Key | Action | Key | Action |
 |---|---|---|---|
 | `Space` | Play / pause auto-scroll | `M` | Toggle metronome |
-| `↑` / `↓` | Scroll | `[` / `]` | BPM −1 / +1 |
-| `J` / `K` | Prev / next song | `−` / `=` | Transpose −1 / +1 |
+| `↑` / `↓` | Increase / decrease scroll speed | `[` / `]` | BPM −1 / +1 |
+| `Page Up` / `Page Down` | Previous / next section | `L` | Toggle Stage lock |
+| `J` / `K` or `←` / `→` | Prev / next song | `−` / `=` | Transpose −1 / +1 |
 | `V` | Toggle YouTube panel | `0` | Reset transpose |
 | `S` | Open setlist | `N` | New song |
 | `E` | Edit current song | `F` | Toggle fullscreen |
