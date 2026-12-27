@@ -60,6 +60,18 @@ const server = http.createServer((req, res) => {
     await page.click('#chord-library #exit');
     await page.click('#stage-toggle');
     assert.equal(await page.getAttribute('#stage-lock','aria-pressed'), 'true');
+    await page.evaluate(()=>localStorage.setItem('riff.band.lastEditor.v1','demo-user'));
+    await page.reload();
+    await page.click('#btn-edit');
+    await page.fill('#edit-content','Offline correction');
+    await page.click('#editor-save');
+    await page.waitForSelector('#band-review');
+    await page.reload();
+    await page.waitForFunction(()=>document.getElementById('ui-tabs').innerText.includes('Offline correction'));
+    assert.equal(await page.innerText('#sync-text'),'PENDING SYNC');
+    await page.goto(base + '?library=personal&offline=2');
+    assert.equal(await page.innerText('#ui-title'),'Offline test');
+    assert(!await page.isVisible('#band-review'));
     assert.deepEqual(errors, []);
     console.log('PASS offline Personal and Band, Stage, service worker and Pages subpath');
   } finally {

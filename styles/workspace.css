@@ -167,7 +167,8 @@
 }
 
 /* Band access uses the existing sidebar and dialog palette. */
-.band-readonly :is(.sidebar-bottom, #btn-edit, #sheet-edit, #empty-add,
+.band-readonly:not(.band-draftable) :is(#btn-edit,#sheet-edit), .band-readonly #editor-delete,
+.band-readonly :is(.sidebar-bottom, #empty-add,
   .setlist-menu-action, .setlist-menu-divider), body:has(#band-status:not([hidden])) #empty-sample { display:none!important }
 #band-status:not([hidden]) {
   display:block; min-height:36px; text-align:left; color:var(--acc); font-size:13px; font-weight:600;
@@ -187,3 +188,11 @@
 #band-email { background:var(--bg-0); color:var(--fg-1); border:1px solid var(--line-2); border-radius:var(--r); padding:10px; min-width:0; flex:1; font-size:16px }
 #band-access ul { padding:0 }
 #band-access li { margin-top:12px; font-size:14px; overflow-wrap:anywhere }
+
+#band-review:not([hidden]) { display:block; color:var(--acc); font-size:13px; text-align:left; min-height:36px }
+#band-pending article { padding:12px 0; border-block-start:1px solid var(--line-2); font-size:14px; overflow-wrap:anywhere }
+#band-pending strong { display:block; margin-bottom:6px }
+#band-pending pre { max-height:25vh; overflow:auto; white-space:pre-wrap; background:var(--bg-0); padding:10px; margin-block:6px }
+#band-pending button { margin:4px 6px 0 0 }
+
+#band-archive[hidden], #band-review[hidden] { display:none!important }

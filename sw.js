@@ -4,7 +4,7 @@
  *   - Static assets (manifest, icons): cache-first
  *   - Firebase / YouTube: passthrough (network-only)
  */
-const CACHE = 'riffdeck-v3.0-band-access-12.1';
+const CACHE = 'riffdeck-v3.0-band-recovery-12.2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const APP_SHELL = [
   './js/core/state.js',
   './js/core/utils.js',
   './js/data/band.js',
+  './js/data/band-drafts.js',
   './js/data/format.js',
   './js/data/library.js',
   './js/music/chords.js',
@@ -83,7 +84,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => ['riffdeck-v1.8','riffdeck-v1.9','riffdeck-v2.0','riffdeck-v2.1','riffdeck-v3-preview1','riffdeck-v3.0-stage-black','riffdeck-v3.0-phase-11','riffdeck-v3.0-clickable-chords','riffdeck-v3.0-play-highlight','riffdeck-v3.0-amber','riffdeck-v3.0-mobile-11.5','riffdeck-v3.0-workspace-11.6','riffdeck-v3.0-personal-11.7','riffdeck-v3.0-stage-11.9','riffdeck-v3.0-chord-library-12.0'].includes(k)).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => ['riffdeck-v1.8','riffdeck-v1.9','riffdeck-v2.0','riffdeck-v2.1','riffdeck-v3-preview1','riffdeck-v3.0-stage-black','riffdeck-v3.0-phase-11','riffdeck-v3.0-clickable-chords','riffdeck-v3.0-play-highlight','riffdeck-v3.0-amber','riffdeck-v3.0-mobile-11.5','riffdeck-v3.0-workspace-11.6','riffdeck-v3.0-personal-11.7','riffdeck-v3.0-stage-11.9','riffdeck-v3.0-chord-library-12.0','riffdeck-v3.0-band-access-12.1'].includes(k)).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });

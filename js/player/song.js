@@ -43,6 +43,18 @@ function loadSong(id) {
   syncWakeLock();
 }
 
+// Refresh same-ID charts after remote edits or a conflict decision.
+libraryEvents.addEventListener('band-chart-change', () => {
+  const song = state.library.find(s => s.id === state.currentSongId);
+  if (!song) return;
+  dom.uiArtist.title = dom.uiArtist.textContent = song.artist || '';
+  dom.uiTitle.title = dom.uiTitle.textContent = song.title || 'Untitled';
+  dom.uiBpm.textContent = song.bpm || '—';
+  updateVideo(song);
+  renderTabs();
+  syncSettings();
+});
+
 function clearStage() {
   cancelLyrics();
   $('lyrics-tools').hidden = true;

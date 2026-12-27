@@ -1,3 +1,4 @@
+import { canDraft, connectRecovery, setIdentity, hasDraft } from './band-drafts.js';
 import { firebaseConfig } from '../core/config.js';
 import { $, setStatus, toast } from '../core/dom.js';
 import { libraryEvents, personal, state } from '../core/state.js';
@@ -32,24 +33,27 @@ export async function connectBand(onSongs, onLists, cache) {
 
   function paint() {
     const writable = ready() && (role === 'owner' || role === 'editor');
-    const label = !writable ? 'Read only' : role === 'owner' ? 'Owner' : 'Editor';
+    const label = !writable ? (canDraft() ? 'Offline edits' : 'Read only') : role === 'owner' ? 'Owner' : 'Editor';
     status.textContent = 'Band · ' + label + '  ›';
     $('band-account').textContent = user ? user.email + ' · ' + label : 'Public viewing · No sign-in needed';
     login.textContent = user ? 'Sign out of Band' : 'Sign in with Google';
     login.disabled = !user && !connected;
     $('band-manage').hidden = role !== 'owner' || !writable;
-    if (!ready()) message('Band editing requires a connection. Cached songs are still available.');
+    if (!ready() && canDraft()) message('Offline · Save edits to existing songs here. Sync requires your verified Band account.');
+    else if (!ready()) message('Band editing requires a connection. Cached songs are still available.');
     else if (!user) message('Only the owner and invited Google accounts can edit these public charts.');
     else if (!role) message('This account can view Band. Ask the owner for editor access.');
     else message('Band changes are public. Your Personal library stays separate.');
     $('empty-hint').textContent = writable ? 'Add the first public Band chart.' : 'No Band charts available yet. You can create songs in Personal.';
-    setStatus(ready() && !pending, !connected ? 'OFFLINE' : !ready() ? 'LOADING' : pending ? 'SAVING' : 'LIVE SYNC');
+    if ($('band-review').hidden) setStatus(ready() && !pending, !connected ? 'OFFLINE' : !ready() ? 'LOADING' : pending ? 'SAVING' : 'LIVE SYNC');
     document.body.classList.toggle('band-readonly', !writable);
     if (state.bandWritable !== writable) {
       state.bandWritable = writable;
       libraryEvents.dispatchEvent(new Event('library-change'));
     }
+    connectRecovery(user?.uid,writable ? writeEdit : null);
   }
+  libraryEvents.addEventListener('draft-status',paint);
   paint();
   const base = 'https://www.gstatic.com/firebasejs/11.10.0/firebase-';
   const [core, authSdk, sdk] = await Promise.all(['app','auth','database'].map(name=>import(base+name+'.js')));
@@ -60,6 +64,14 @@ export async function connectBand(onSongs, onLists, cache) {
   });
   const database = sdk.getDatabase(app);
   const ref = path => sdk.ref(database,path);
+  function writeEdit(id, update) {
+    if (!state.bandWritable || !user || user.uid !== auth.currentUser?.uid) throw new Error('Session changed');
+    const identity = user.uid;
+    return sdk.runTransaction(ref('setlist/'+id), current => {
+      if (identity !== auth.currentUser?.uid || !state.bandWritable) return;
+      return update(current);
+    }, {applyLocally:false});
+  }
   const listen = (path,receive,failed) => sdk.onValue(ref(path),snap=>receive(snap.val()),failed);
 
   login.onclick = async () => {
@@ -110,25 +122,31 @@ export async function connectBand(onSongs, onLists, cache) {
     $('band-email').value = '';
     role = null;
     user = account;
+    setIdentity(user?.uid,null);
     paint();
     const key = addressKey(account?.email || '');
     if (!key || !account.emailVerified) return;
     stopRole = listen('bandRoles/'+key, value => {
       if (user !== account) return;
       role = value;
+      setIdentity(user.uid,role === 'owner' || role === 'editor');
       paint();
       if (role === 'owner') {
         stopList?.();
         stopList = listen('bandRoles', roles => { if (user === account && role === 'owner') showEditors(roles); },
           () => { showEditors(null); message('Could not load editors.'); });
       }
-    }, () => { if (user === account) { role = null; paint(); } });
+    }, () => { if (user === account) { role = null; setIdentity(user.uid,false); paint(); } });
   });
 
   // Never treat optimistic local events as a confirmed Band save.
   state.db = {
     async write(changes, success) {
       if (!requireEditor()) return false;
+      if (Object.keys(changes).some(path=>path.startsWith('setlist/') && hasDraft(path.slice(8)))) {
+        toast('Sync or resolve this song’s pending edit first.', 'warn');
+        return false;
+      }
       pending++;
       paint();
       try {

@@ -1,3 +1,4 @@
+import { beginBandEdit, canDraft, saveBandEdit } from '../data/band-drafts.js';
 import { requireEditor } from '../data/band.js';
 import { $, dom, hideModal, showModal, toast } from '../core/dom.js';
 import { getActiveSongs, libraryName, state } from '../core/state.js';
@@ -18,11 +19,13 @@ function updateReadingEditor() {
 }
 dom.editContent.addEventListener('input', updateReadingEditor);
 // SONG EDITOR MODAL
+let editContext;
 function openSongEditor(id) {
-  if (!requireEditor()) return;
+  if (!(id && canDraft()) && !requireEditor()) return;
   if (state.scrolling) stopScroll();
   const editing = !!id;
   const song = editing ? state.library.find((s) => s.id === id) : null;
+  editContext = beginBandEdit(song);
   dom.editorTitle.textContent = (editing ? 'Edit song' : 'New song') + ' · ' + libraryName;
   $('edit-categories').value = song ? categoriesOf(song.categories).join(', ') : ($('category').value ? $('category').selectedOptions[0].text : '');
   dom.editorDelete.hidden = !editing;
@@ -98,11 +101,13 @@ dom.editorSave.addEventListener('click', async () => {
   };
   if (dom.editorSave.disabled) return;
   dom.editorSave.disabled = true;
-  try { if (await saveSong(song) === false) return; }
+  try {
+    if (editContext ? !saveBandEdit(song,editContext) : await saveSong(song) === false) return;
+  }
   finally { dom.editorSave.disabled = false; }
   closeSongEditor(true);
   // Auto-add to current setlist if not "all"
-  if (state.activeSetlistId !== 'all') {
+  if (!editContext && state.activeSetlistId !== 'all') {
     const sl = state.setlists.find((s) => s.id === state.activeSetlistId);
     if (sl && !(sl.songIds || []).includes(id)) {
       await saveSetlist({...sl, songIds:[...(sl.songIds || []), id]}, true);

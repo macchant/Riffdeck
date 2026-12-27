@@ -1,3 +1,4 @@
+import { acceptSongs, initRecovery, publicSongs } from './band-drafts.js';
 import { connectBand, requireEditor } from './band.js';
 import { $, setStatus, toast } from '../core/dom.js';
 import { libraryEvents, saveFavorites, favorites, personal, personalKey, state } from '../core/state.js';
@@ -9,8 +10,7 @@ async function initFirebase() {
   if (personal) return;
   try {
     await connectBand(data => {
-      state.library = Object.values(data || {}).map(s => ({...s, id:String(s.id)}));
-      notifyLibraryChange();
+      acceptSongs(Object.values(data || {}).map(s => ({...s, id:String(s.id)})));
     }, data => {
       state.setlists = Object.values(data || {}).map(sl => ({...sl,songIds:(sl.songIds || []).map(String)}));
       if (state._pendingSetlistId && state.setlists.some(sl => sl.id === state._pendingSetlistId)) {
@@ -20,7 +20,11 @@ async function initFirebase() {
       notifyLibraryChange();
     }, persistLocal);
   } catch {
-    setStatus(false, 'OFFLINE');
+    if ($('band-review').hidden) setStatus(false, 'OFFLINE');
+    window.addEventListener('online', () => {
+      if (!document.querySelector('.modal-overlay.active, dialog[open], .performing') && !state.scrolling) location.reload();
+      else toast('Reload when ready to sync saved Band edits.');
+    }, {once:true});
     $('band-message').textContent = 'Band access unavailable. Reload when online to sign in.';
   }
 }
@@ -97,14 +101,14 @@ function fallbackLocal() {
   if (personal) return restorePersonal();
   try {
     const lib = JSON.parse(localStorage.getItem('riff.library') || '[]');
-    state.library = Array.isArray(lib) ? lib : [];
+    acceptSongs(Array.isArray(lib) ? lib : []);
     const sls = JSON.parse(localStorage.getItem('riff.setlists') || '[]');
     state.setlists = Array.isArray(sls) ? sls : [];
   } catch {
     state.library = [];
     state.setlists = [];
   }
-  notifyLibraryChange();
+  initRecovery();
 }
 
 function persistLocal() {
@@ -123,7 +127,7 @@ function persistLocal() {
     return true;
   }
   try {
-    localStorage.setItem('riff.library', JSON.stringify(state.library));
+    localStorage.setItem('riff.library', JSON.stringify(publicSongs));
     localStorage.setItem('riff.setlists', JSON.stringify(state.setlists));
   } catch {
     toast('Band cache unavailable. Offline playback may be out of date.', 'warn');

@@ -137,6 +137,7 @@
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>
       </button>
       <button id="band-status" hidden aria-haspopup="dialog" aria-controls="band-access">Band · Read only ›</button>
+      <button id="band-review" hidden aria-haspopup="dialog" aria-controls="band-access"></button>
       <div id="library-note"></div>
       <div id="library-search"></div>
       <div class="library-filter">
@@ -350,6 +351,8 @@
     <button id="band-close" class="icon-btn" aria-label="Close Band access">✕</button>
   </div>
   <p id="band-account"></p>
+  <div id="band-pending"></div>
+  <button id="band-archive" hidden class="btn-ghost">Download conflict history</button>
   <p id="band-message" role="status"></p>
   <button class="btn-primary" id="band-login" disabled>Sign in with Google</button>
   <section id="band-manage" hidden>
