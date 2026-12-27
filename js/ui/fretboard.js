@@ -1,4 +1,4 @@
-const tuning=[40,45,50,55,59,64];
+export const tuning=[40,45,50,55,59,64];
 const NS='http://www.w3.org/2000/svg';
 export function fretboard(frets,chord,width,hideNotes=false){
   const svg=document.createElementNS(NS,'svg');
@@ -48,11 +48,15 @@ export function fretboard(frets,chord,width,hideNotes=false){
 
 // Play just the selected voicing, simultaneously, using the standard tuning above.
 let context,active;
+export function chordContext(){
+  if(!context || context.state==='closed') context=new AudioContext();
+  return context;
+}
 export function silence(){
   if(active){active.disconnect();active=null}
 }
 export async function soundChord(frets){
-  context??=new AudioContext();
+  chordContext();
   silence();
   const envelope=context.createGain();
   active=envelope;

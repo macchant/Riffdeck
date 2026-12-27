@@ -42,12 +42,12 @@ const server = http.createServer((req, res) => {
     // Simulate an older release alongside an unrelated site's cache.
     await page.goto(base+'icons/icon.svg');
     await page.evaluate(async()=>{
-      await caches.open('riffdeck-v3.0-parser-stage-12.5');
+      await caches.open('riffdeck-v3.0-trainer-13.0');
       await caches.open('unrelated');
     });
     await page.goto(base + '?library=personal');
     await page.waitForFunction(() => navigator.serviceWorker.controller);
-    assert.deepEqual((await page.evaluate(()=>caches.keys())).sort(),['riffdeck-v3.0-trainer-13.0','unrelated']);
+    assert.deepEqual((await page.evaluate(()=>caches.keys())).sort(),['riffdeck-v3.0-ear-13.1','unrelated']);
     slow = true;
     await page.goto(base+'?library=personal&slow=1');
     await page.waitForSelector('.song-row');
@@ -66,6 +66,11 @@ const server = http.createServer((req, res) => {
     await page.click('#train');
     await page.waitForSelector('#trainer[open]');
     assert.match(await page.innerText('#trainer'),/two distinct/i);
+    await page.click('[data-tab=ear]');
+    await page.click('.ear-play');
+    await page.waitForSelector('.ear-options button:enabled');
+    await page.click('.ear-options button');
+    await page.waitForSelector('#trainer .neck');
     await page.keyboard.press('Escape');
     await page.click('#chord-library #exit');
     await page.click('#stage-toggle');

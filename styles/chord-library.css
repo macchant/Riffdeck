@@ -337,3 +337,40 @@ dialog{overscroll-behavior:contain}
 }
 
 #trainer h2[tabindex="-1"]:focus{outline:none}
+
+/* Ear training */
+#trainer .modes{max-width:100%}
+#trainer .modes button{min-height:44px}
+.ear-listen{max-width:480px;margin:auto}
+.ear-play{display:flex;flex-direction:column;width:100%;padding:clamp(24px,6vh,65px) 0 30px;gap:20px;color:var(--button);font-size:17px}
+.ear-wave{display:flex;align-items:center;justify-content:center;gap:5px;height:62px}
+.ear-wave i{width:5px;border-radius:5px;background:currentColor}
+.ear-play.sounding,.ear-play:hover{color:var(--key)}
+.ear-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:480px;margin:0 auto}
+.ear-options button{border:1px solid var(--line-2);border-radius:10px;min-height:58px;background:var(--bg-1);font-size:18px}
+.ear-options .target{border-color:var(--key);color:var(--key)}
+.ear-options button:enabled:hover,.ear-options .sounding{background:var(--acc-bg);border-color:var(--button)}
+#trainer .ear-listen+.ear-options+.feedback{max-width:490px;margin:18px auto 12px}
+.ear-error{color:var(--key)}
+@media(prefers-reduced-motion:no-preference){
+ .sounding .ear-wave i{animation:pluck .42s ease-in-out infinite alternate}
+ .sounding .ear-wave i:nth-child(even){animation-delay:-.3s}
+ @keyframes pluck{to{transform:scaleY(.38)}}
+}
+@media(max-width:490px){
+ #trainer .modes button{font-size:clamp(12px,3.4vw,14px);padding:0 clamp(5px,2vw,10px)}
+ .ear-options button{font-size:16px;min-height:50px}
+ .ear-listen .training-board{margin:12px auto}
+}
+@media(max-height:540px) and (min-width:600px){
+ #trainer .exercise:has(.ear-listen){display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4px 18px}
+ #trainer .exercise:has(.ear-listen)>:not(.ear-listen){grid-column:2;margin:0}
+ #trainer .ear-listen{grid-area:1/1/8/2;width:100%}
+ #trainer .ear-listen .training-board{margin:0 auto}
+ #trainer .ear-options{width:100%}
+ #trainer .ear-options button{min-height:44px;font-size:16px}
+ #trainer .ear-listen+.ear-options+.feedback{font-size:14px;margin:2px}
+}
+
+.ear-options [aria-pressed=true]{background:var(--acc-bg)}
+.ear-options button[aria-pressed=true]:not(.target){border-color:var(--button)}

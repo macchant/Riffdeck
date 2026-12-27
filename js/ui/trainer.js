@@ -1,3 +1,4 @@
+import { earSession } from './ear.js';
 import { describeChord } from '../music/chord-details.js';
 import { fretboard } from './fretboard.js';
 
@@ -41,7 +42,7 @@ export function openTrainer(dialog,index,scope,mode) {
     <header><button class="icon" aria-label="Back to chord library" autofocus><svg class="back"><use href="#arr"/></svg></button>
       <strong>Chord trainer</strong><span class="source"></span></header>
     <section class="practice">
-      <div class="modes"><button data-tab="quiz">Diagram quiz</button><button data-tab="switch">Chord changes</button></div>
+      <div class="modes"><button data-tab="quiz">Diagram quiz</button><button data-tab="ear">Ear training</button><button data-tab="switch">Changes</button></div>
       <div class="exercise"></div><p class="record"></p>
     </section>`;
   const find = q => dialog.querySelector(q);
@@ -49,9 +50,11 @@ export function openTrainer(dialog,index,scope,mode) {
   find('.source').textContent = scope+' · '+(mode==='played'?'As played':'Original');
   find('.icon').onclick = ()=>dialog.close();
   let clock, active, saveFailed = false;
+  const keyForTab = () => active?.dataset.tab==='ear' ? storageKey+'.ear' : storageKey;
+  let release;
   function read() {
     try {
-      const data = JSON.parse(localStorage.getItem(storageKey));
+      const data = JSON.parse(localStorage.getItem(keyForTab()));
       if (data && typeof data==='object' && !Array.isArray(data)) return data;
     } catch { saveFailed=true; }
     return {};
@@ -61,7 +64,7 @@ export function openTrainer(dialog,index,scope,mode) {
     const data = read();
     if (update) {
       update(data);
-      try { localStorage.setItem(storageKey,JSON.stringify(data)); }
+      try { localStorage.setItem(keyForTab(),JSON.stringify(data)); }
       catch { saveFailed=true; }
     }
     const score = count(data.total) ? count(data.right)+' of '+count(data.total)+' correct' : 'First round';
@@ -83,7 +86,8 @@ export function openTrainer(dialog,index,scope,mode) {
   }
   function clear() {
     clearInterval(clock);
-
+    release?.();
+    release=null;
     box.replaceChildren();
     dialog.scrollTop=0;
   }
@@ -211,23 +215,23 @@ export function openTrainer(dialog,index,scope,mode) {
     refresh();
   }
   dialog.showModal();
-  stats();
-  if(pool.length<2) {
-    find('.modes').hidden=true;
-    add('h2','Add a few chords');
-    add('p','Training needs two distinct playable shapes. Add a song with chords like [G] and [Am] to this library.','feedback');
-    button('Back to library',()=>dialog.close());
-  } else {
-    const tabs=[...dialog.querySelectorAll('[data-tab]')];
-    for(const tab of tabs) tab.onclick=()=>{
-      if(active===tab) return;
-      active=tab;
-      stats();
-      tabs.forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
-      if(tab.dataset.tab==='quiz') quiz(); else changes();
-    };
-    tabs[0].click();
-  }
+  const tabs=[...dialog.querySelectorAll('[data-tab]')];
+  for(const tab of tabs) tab.onclick=()=>{
+    if(active===tab) return;
+    clear();
+    active=tab;
+    stats();
+    tabs.forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
+    if(tab.dataset.tab==='ear'){
+      release=earSession({box,index,add,button,draw,stats,count,shuffle,dialog});
+    } else if(pool.length<2){
+      add('h2','Add a few chords');
+      add('p','This exercise needs two distinct playable shapes. Try Ear training or add a song with chords like [G] and [Am].','feedback');
+      button('Back to library',()=>dialog.close());
+    } else if(tab.dataset.tab==='quiz') quiz();
+    else changes();
+  };
+  tabs[0].click();
   dialog.onkeydown=e=>{
     if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||active?.dataset.tab!=='quiz')return;
     if(/^[1-4]$/.test(e.key)) find('.answers')?.children[+e.key-1]?.click();
