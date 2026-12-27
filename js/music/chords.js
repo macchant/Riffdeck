@@ -6,11 +6,11 @@ const NOTE_MAP = {
   'B#':0,'CB':11,'E#':5,'FB':4,'C':0,'C#':1,'DB':1,'D':2,'D#':3,'EB':3,'E':4,
   'F':5,'F#':6,'GB':6,'G':7,'G#':8,'AB':8,'A':9,'A#':10,'BB':10,'B':11
 };
-const SECTION_KEYWORDS = ['intro','verse','chorus','pre-chorus','pre chorus','bridge','solo','outro','instrumental','interlude','refrain','tag','break','hook'];
+const SECTION_KEYWORDS = ['intro','verse','chorus','pre-chorus','pre chorus','bridge','solo','outro','instrumental','interlude','refrain','tag','break','hook','riff'];
 
 function shouldUseFlats(song, steps) {
   if (!song || !song.key) return false;
-  const m = song.key.trim().match(/^([A-G][#b]?)(m?)/i);
+  const m = song.key.trim().replace("♭","b").replace("♯","#").match(/^([A-G][#b]?)(m?)/i);
   if (!m) return false;
   const idx = NOTE_MAP[m[1].toUpperCase()];
   if (idx === undefined) return m[1].includes('b');
@@ -28,14 +28,46 @@ function transposeNote(note, steps, useFlats = false) {
   if (n < 0) n += 12;
   return (useFlats ? FLAT_NOTES : SHARP_NOTES)[n];
 }
+// One grammar for the chart, Nashville, fretboard and chord index.
+// A numeric slash (6/9) belongs to the quality. Only a note is a bass.
+export function chordParts(symbol) {
+  if (typeof symbol !== 'string') return null;
+  const normalized = symbol.trim().replaceAll('♭','b').replaceAll('♯','#');
+  const match = /^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/.exec(normalized);
+  if (!match || !/^(?:maj|Maj|min|dim|aug|sus|add|no|omit|alt|dom|[Mm]|6\/9|[0-9b#°ø(),+Δ−-])*$/.test(match[2])) return null;
+  return match;
+}
+
 function transposeChord(chord, steps, useFlats = false) {
   if (!steps) return chord;
-  const m = chord.replaceAll('♭','b').replaceAll('♯','#').match(/^([A-G][#b]?)(.*)$/i);
-  if (!m) return chord;
-  let root = transposeNote(m[1], steps, useFlats);
-  let mod = m[2] || '';
-  mod = mod.replace(/\/([A-G][#b]?)$/i, (_,bass)=>'/'+transposeNote(bass,steps,useFlats));
-  return root + mod;
+  const parts = chordParts(chord);
+  if (!parts) return chord;
+  const [, root, quality, bass] = parts;
+  return transposeNote(root, steps, useFlats) + quality +
+    (bass ? '/' + transposeNote(bass, steps, useFlats) : '');
+}
+
+export function chartLine(raw) {
+  const text = raw.trim();
+  const directive = /^\{([\w-]+)(?:\s*:\s*(.*))?\}$/i.exec(text);
+  if (directive && !chordParts(text.slice(1,-1))) {
+    const name = directive[1].toLowerCase(), value = directive[2] || '';
+    const section = /^(?:start_of_(verse|chorus|bridge|tab|grid)|so([vcbtg]))$/.exec(name);
+    if (section) {
+      const label = section[1] || ({v:'verse',c:'chorus',b:'bridge',t:'tab',g:'grid'})[section[2]];
+      return {section: value || label[0].toUpperCase()+label.slice(1)};
+    }
+    if (/^(?:end_of_(verse|chorus|bridge|tab|grid)|eo[vcbtg])$/.test(name)) return {end:true};
+    if (/^(?:comment|comment_italic|comment_box|c|ci|cb)$/.test(name)) return {note:value};
+    if (directive[2] === undefined && isSectionTag(directive[1])) return {section:directive[1]};
+    return {note:text};
+  }
+  if (/^#(?:\s|$)/.test(text)) return {note:text};
+  return {line:raw.replace(/\{([^{}\n]+)\}/g,(all,token)=>isChartToken(token)?'['+token+']':all)};
+}
+
+export function isChartToken(text) {
+  return chordParts(text) || (!/[:_]/.test(text) && isSectionTag(text));
 }
 
 function isSectionTag(text) {

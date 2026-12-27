@@ -56,6 +56,8 @@ function layoutPlayer(){
     showLibrary($('view-library').checked);
   }
   const mobile=mobilePlayer.matches;
+  if (mobile) playerTip.closest('.dock').before(dom.toastArea);
+  else document.body.append(dom.toastArea);
   if(settings.open) settings.close();
   dom.controlsSecondary.classList.remove('open');
   resetSettingsButton();

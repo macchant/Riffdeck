@@ -1,3 +1,4 @@
+import { isChartToken } from '../music/chords.js';
 import { categoriesOf } from '../core/utils.js';
 
 // BULK IMPORT
@@ -14,7 +15,7 @@ const IMPORT_ALIASES = {
 };
 const CHORDPRO_DIRECTIVES = new Set([
   'title', 'subtitle', 'artist', 'composer', 'lyricist', 'album', 'year', 'tempo',
-  'time', 'duration', 'key', 'capo', 'copyright', 'license', 'comment',
+  'time', 'duration', 'key', 'capo', 'copyright', 'license', 'youtube',
 ]);
 const FIREBASE_BAD_KEY = /[.#$\[\]/]/;
 
@@ -66,8 +67,9 @@ function extractYouTubeId(v) {
    understands, and optionally drops leading "#" comment lines. */
 function parseChordPro(text, stripHeaderComments) {
   const meta = {};
-  let body = String(text || '').replace(/\{([a-zA-Z][\w-]*)\s*:\s*([^{}]*)\}/g, (full, name, val) => {
-    const k = name.toLowerCase();
+  const canonical = name => ({t:'title',st:'subtitle'})[name.toLowerCase()] || name.toLowerCase();
+  let body = String(text || '').replace(/\{([a-zA-Z][\w-]*)[ \t]*:[ \t]*([^{}\n]*)\}/g, (full, name, val) => {
+    const k = canonical(name);
     if (!CHORDPRO_DIRECTIVES.has(k)) return full;
     meta[k] = val.trim();
     return '';
@@ -78,8 +80,8 @@ function parseChordPro(text, stripHeaderComments) {
     const t = lines[i].trim();
     if (!t) continue;
     const m = t.match(/^#\s*([a-zA-Z][\w-]*)\s*:\s*(.+)$/);
-    if (m && CHORDPRO_DIRECTIVES.has(m[1].toLowerCase())) {
-      meta[m[1].toLowerCase()] = m[2].trim();
+    if (m && CHORDPRO_DIRECTIVES.has(canonical(m[1]))) {
+      meta[canonical(m[1])] = m[2].trim();
       lines[i] = '';
       continue;
     }
@@ -88,7 +90,8 @@ function parseChordPro(text, stripHeaderComments) {
   }
   body = lines.join('\n');
 
-  body = body.replace(/\{([^{}\n]+)\}/g, '[$1]');
+  body = body.replace(/\{([^{}\n]+)\}/g, (full, token) =>
+    isChartToken(token) ? '['+token+']' : full);
   return { meta, content: body.replace(/\n{3,}/g, '\n\n').trim() };
 }
 
@@ -140,7 +143,8 @@ function findExistingSong(cand, lib) {
 
 function normalizeSong(raw, fallbackTitle) {
   if (!raw || typeof raw !== 'object') return { error: 'Not a song object' };
-  const title = String(pickField(raw, IMPORT_ALIASES.title) || fallbackTitle || '').trim();
+  const {meta, content} = parseChordPro(extractContent(raw), false);
+  const title = String(pickField(raw, IMPORT_ALIASES.title) || meta.title || fallbackTitle || '').trim();
   if (!title) return { error: 'Missing title' };
   const id = raw.id !== undefined && raw.id !== null ? String(raw.id) : '';
   return {
@@ -149,12 +153,12 @@ function normalizeSong(raw, fallbackTitle) {
     categories: categoriesOf(raw.categories),
     ...lyricFields(raw),
     favorite: raw.favorite === true,
-    artist:    String(pickField(raw, IMPORT_ALIASES.artist) || '').trim(),
-    key:       String(pickField(raw, IMPORT_ALIASES.key) || '').trim(),
-    bpm:       normalizeBpm(pickField(raw, IMPORT_ALIASES.bpm)),
-    duration:  normalizeDuration(pickField(raw, IMPORT_ALIASES.duration)),
-    youtube_id: extractYouTubeId(pickField(raw, IMPORT_ALIASES.youtube_id)),
-    content:   parseChordPro(extractContent(raw), false).content,
+    artist:    String(pickField(raw, IMPORT_ALIASES.artist) || meta.artist || meta.composer || '').trim(),
+    key:       String(pickField(raw, IMPORT_ALIASES.key) || meta.key || '').trim(),
+    bpm:       normalizeBpm(pickField(raw, IMPORT_ALIASES.bpm) || meta.tempo),
+    duration:  normalizeDuration(pickField(raw, IMPORT_ALIASES.duration) || meta.duration),
+    youtube_id: extractYouTubeId(pickField(raw, IMPORT_ALIASES.youtube_id) || meta.youtube),
+    content:   content,
   };
 }
 

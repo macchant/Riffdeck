@@ -1,4 +1,4 @@
-import { NOTE_MAP } from './chords.js';
+import { chordParts, NOTE_MAP } from './chords.js';
 
 // Movable E and A shapes, or A and D diminished. null means muted.
 function guitarShapes({pc, quality}) {
@@ -23,7 +23,7 @@ const chordIntervals = new Map(Object.entries({
   '7b9':[0,4,7,10,1], '7#9':[0,4,7,10,3], '6/9':[0,4,7,9,2]
 }));
 function chartChord(symbol) {
-  const m = /^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/.exec(symbol.replaceAll('♭','b').replaceAll('♯','#'));
+  const m = chordParts(symbol);
   if (!m) return null;
   const quality = m[2].replace(/^min/,'m').replace(/^M|^Δ/,'maj').replace(/^°/,'dim')
     .replace(/^ø7?$/,'m7b5').replace(/^\+$/,'aug').replace(/^maj$/,'').replace(/sus$/,'sus4');

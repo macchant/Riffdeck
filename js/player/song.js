@@ -56,6 +56,7 @@ libraryEvents.addEventListener('band-chart-change', () => {
 });
 
 function clearStage() {
+  stopMetronome();
   cancelLyrics();
   $('lyrics-tools').hidden = true;
   state.currentSongId = null;

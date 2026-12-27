@@ -43,7 +43,8 @@ async function readImportFiles(fileList) {
         if (m.artist || m.composer) raw.artist = m.artist || m.composer;
         if (m.key) raw.key = m.key;
         if (m.tempo) raw.bpm = m.tempo;
-        if (m.time || m.duration) raw.duration = m.time || m.duration;
+        // ChordPro time is a meter (e.g. 4/4). Accept legacy mm:ss too.
+        if (m.duration || /^\d+:\d+$/.test(m.time)) raw.duration = m.duration || m.time;
         if (m.youtube) raw.youtube_id = m.youtube;
         raws = [raw];
         fallbackTitle = titleFromFilename(f.name);

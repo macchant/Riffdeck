@@ -1,4 +1,4 @@
-import { numberKey, NOTE_MAP } from './chords.js';
+import { chordParts, numberKey, NOTE_MAP } from './chords.js';
 
 // Spell one letter per degree, including E# in F# major and Cb in Gb major.
 function scaleDegrees(keyName) {
@@ -20,8 +20,8 @@ function scaleDegrees(keyName) {
 }
 
 function numberedChord(symbol,key,roman=false) {
-  const m = /^([A-G][#b]?)([^/]*?)(?:\/([A-G][#b]?))?$/.exec(symbol.replaceAll('♭','b').replaceAll('♯','#'));
-  if (!m || !key || !/^(?:maj|min|dim|aug|sus|add|no|omit|alt|M|m|[0-9b#°ø()+Δ-])*$/i.test(m[2])) return symbol;
+  const m = chordParts(symbol);
+  if (!m || !key) return symbol;
   function degree(note,asRoman=false) {
     const pc=NOTE_MAP[note.toUpperCase()];
     if (pc==null) return note;

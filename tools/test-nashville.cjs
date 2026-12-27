@@ -13,10 +13,11 @@ const {chromium}=require('playwright');
   await p.evaluate(()=>localStorage.setItem('riff.personal.prefs',JSON.stringify({chartScale:1.45})));
   await p.reload();
   await p.evaluate(()=>{
-    state.library=[{id:'1',title:'Study',key:'G',content:'[Verse]\n[G]line [D/F#]line [Em]line [Cmaj7]line\n[Chorus]\n[Am7]line [D7]line'}];
+    state.library=[{id:'1',title:'Study',key:'G',content:'[Verse]\n[G]line [D/F#]line [Em]line [Cmaj7]line\n[Riff]\n[Am7]line [D7]line'}];
     loadSong('1');
   });
   const chords=()=>p.locator('#ui-tabs .syl-chord').allTextContents();
+  assert.deepEqual(await p.locator('#ui-tabs .section').allTextContents(),['Verse','Riff']);
   const buttons=p.locator('#ui-tabs button[data-guitar]');
   await buttons.nth(1).click();
   assert.equal(await p.textContent('#scale-title'),'D/F#');

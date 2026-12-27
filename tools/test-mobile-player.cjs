@@ -31,6 +31,13 @@ const { chromium } = require('playwright');
     await load();
     await p.waitForSelector('#player-tip');
     assert.equal(await p.isVisible('#menu-tip'),false);
+    await p.evaluate(async()=>{const {toast}=await import('/js/core/dom.js'); toast('Saved offline');});
+    assert(await p.evaluate(()=>{
+      const rect=s=>document.querySelector(s).getBoundingClientRect();
+      return rect('#tab-panel').bottom <= rect('.toast-area').top &&
+        rect('.toast-area').bottom <= rect('#player-tip').top &&
+        rect('#player-tip').bottom <= rect('#btn-scroll-play').top;
+    }));
     await tap('#player-tip-dismiss');
     await p.reload();
     await load();

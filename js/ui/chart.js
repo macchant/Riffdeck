@@ -1,13 +1,13 @@
 import { $, dom } from '../core/dom.js';
 import { currentSong, savePrefs, state } from '../core/state.js';
 import { categoriesOf, escHtml } from '../core/utils.js';
-import { isSectionTag, shouldUseFlats, tokenizeLine, transposeChord } from '../music/chords.js';
+import { chartLine, chordParts, isSectionTag, shouldUseFlats, tokenizeLine, transposeChord } from '../music/chords.js';
 import { numberKey, numberedChord, scaleDegrees } from '../music/nashville.js';
 import { captureLine, restoreLine } from '../player/position.js';
 
 function chordButton(original,chord) {
   const label=chordMarkup(original,chord);
-  if (!/^[A-G]/.test(chord)) return '<span class="syl-chord">'+label+'</span>';
+  if (!chordParts(chord)) return '<span class="syl-chord">'+label+'</span>';
   const safe=escHtml(chord);
   return '<button type="button" class="syl-chord" data-guitar="'+safe+'" aria-haspopup="dialog" title="Guitar positions · '+safe+'">'+label+'</button>';
 }
@@ -168,11 +168,20 @@ async function displayLyrics(song, useFlats) {
   const box = $('lyrics-tools');
   const note = $('lyrics-note');
   const content = song.content || '';
-  const lines = content.split('\n');
+  const rows = content.split('\n').map(chartLine);
+  const lines = rows.map(row => row.line || '');
+  // Keep one element per source line for scroll anchors and Library jumps.
+  function renderRow(line, i) {
+    const row = rows[i];
+    if (row.end) return '<div aria-hidden="true"></div>';
+    if (row.section) return '<div class="section">'+escHtml(row.section)+'</div>';
+    if (row.note !== undefined) return '<div class="chart-note">'+escHtml(row.note)+'</div>';
+    return renderChartLine(line, useFlats);
+  }
   const language = lyricLanguage(song);
   box.hidden = !language;
   dom.uiTabs.classList.toggle('multilingual', !!language);
-  const originalBase = nativeLyrics.test(lyricText(content));
+  const originalBase = nativeLyrics.test(lyricText(lines.join('\n')));
   const manual = companionLines(originalBase ? song.romanization : song.originalLyrics);
   const missing = !originalBase && !manual.length;
   const mode = !language ? 'original' : missing ? 'romanization' : state.prefs.lyricsMode || 'original';
@@ -181,7 +190,7 @@ async function displayLyrics(song, useFlats) {
     btn.disabled = missing && btn.dataset.lyrics !== 'romanization';
   }
   note.textContent = missing ? 'Add original lyrics in Edit song' : '';
-  const plain = () => lines.map(line => renderChartLine(line, useFlats)).join('');
+  const plain = () => lines.map(renderRow).join('');
   if (!language || missing || (originalBase && mode === 'original') || (!originalBase && mode === 'romanization')) {
     dom.uiTabs.innerHTML = plain();
     return;
@@ -198,8 +207,8 @@ async function displayLyrics(song, useFlats) {
     if (sequence !== renderSequence || currentSong()?.id !== song.id) return;
   }
   let index = 0, incomplete = false;
-  const html = lines.map(line => {
-    if (!hasWords(line)) return renderChartLine(line, useFlats);
+  const html = lines.map((line,i) => {
+    if (!hasWords(line)) return renderRow(line,i);
     const override = manual[index++]?.trim();
     const other = override && override !== '-' ? pairLine(line, override)
       : originalBase && nativeLyrics.test(line) ? autoReading(line) : line;

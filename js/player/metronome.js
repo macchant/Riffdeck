@@ -13,6 +13,15 @@ function getAudioCtx() {
   return state.metro.ctx;
 }
 
+// Web Audio starts notes ahead of time. Cancel pending audio and UI beats
+// together on a tempo change, track change or stop.
+const pendingClicks = new Set();
+const flashes = new Set();
+function later(fn, delay) {
+  const timer = setTimeout(() => { flashes.delete(timer); fn(); }, delay);
+  flashes.add(timer);
+}
+
 function scheduleClick(time, accent) {
   const ctx = getAudioCtx();
   if (!ctx) return;
@@ -22,12 +31,15 @@ function scheduleClick(time, accent) {
   osc.frequency.value = accent ? 1400 : 880;
   gain.gain.setValueAtTime(accent ? 0.32 : 0.18, time);
   gain.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+  pendingClicks.add(osc);
+  osc.onended = () => pendingClicks.delete(osc);
   osc.start(time); osc.stop(time + 0.06);
 }
 
 function startMetronome() {
   const song = currentSong();
-  const bpm = (song && +song.bpm > 0) ? +song.bpm : 120;
+  const bpm = Number.isFinite(+song?.bpm) && +song.bpm > 0 ? Math.min(400,+song.bpm) : 120;
+  state.metro.beat = 0;
   const beatSec = 60 / bpm;
   const ctx = getAudioCtx();
 
@@ -46,7 +58,6 @@ function startMetronome() {
   }
 
   state.metro.nextBeat = ctx.currentTime + 0.05;
-  state.metro.beat = 0;
 
   function flashBeat(accent) {
     dom.beatDot.classList.add('tick');
@@ -57,7 +68,7 @@ function startMetronome() {
       dom.beatBar?.classList.add('beat-accent');
       dom.pillBpm?.classList.add('beat-accent');
     }
-    setTimeout(() => {
+    later(() => {
       dom.beatDot.classList.remove('tick', 'accent');
       dom.beatBar?.classList.remove('beat-hit', 'beat-accent');
       dom.pillBpm?.classList.remove('beat-hit', 'beat-accent');
@@ -65,11 +76,12 @@ function startMetronome() {
   }
 
   function tick() {
+    if (state.metro.nextBeat < ctx.currentTime - beatSec) state.metro.nextBeat = ctx.currentTime;
     while (state.metro.nextBeat < ctx.currentTime + 0.1) {
       const accent = state.metro.beat % 4 === 0;
       scheduleClick(state.metro.nextBeat, accent);
       const delay = (state.metro.nextBeat - ctx.currentTime) * 1000;
-      setTimeout(() => flashBeat(accent), Math.max(0, delay));
+      later(() => flashBeat(accent), Math.max(0, delay));
       state.metro.nextBeat += beatSec;
       state.metro.beat++;
     }
@@ -83,6 +95,10 @@ function stopMetronome() {
   dom.btnMetro.classList.remove('active');
   dom.btnMetro.setAttribute('aria-pressed', 'false');
   clearInterval(state.metro.scheduler);
+  for (const osc of pendingClicks) osc.stop();
+  pendingClicks.clear();
+  for (const timer of flashes) clearTimeout(timer);
+  flashes.clear();
   state.metro.scheduler = null;
   dom.beatDot.classList.remove('tick', 'accent');
   dom.beatBar?.classList.remove('beat-hit', 'beat-accent');

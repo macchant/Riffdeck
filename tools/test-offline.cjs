@@ -8,12 +8,17 @@ const types = {
   html:'text/html', js:'text/javascript', css:'text/css', woff2:'font/woff2',
   png:'image/png', svg:'image/svg+xml', webmanifest:'application/manifest+json'
 };
+let slow = false, shellRequests = 0;
 const server = http.createServer((req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   const file = path.slice('/Riffdeck/'.length) || 'index.html';
   if (!path.startsWith('/Riffdeck/') ||
       !/^(?:index\.html|sw\.js|personal-sync\.js|manifest\.webmanifest|(?:js\/(?:[\w-]+\/)?|styles\/|assets\/fonts\/|vendor\/|icons\/)[\w.-]+\.(?:js|css|woff2|png|svg))$/.test(file) ||
       !fs.existsSync(file)) return res.writeHead(404).end();
+  if (slow && ['index.html','js/app.js','styles/mobile.css'].includes(file)) {
+    shellRequests++;
+    return setTimeout(() => res.writeHead(503).end(),3000);
+  }
   res.setHeader('Content-Type', types[file.split('.').pop()]);
   res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'");
   if (file === 'js/core/config.js') return res.end('export const firebaseConfig = {};');
@@ -34,8 +39,20 @@ const server = http.createServer((req, res) => {
       localStorage.setItem('riff.personal.v1', JSON.stringify({songs:[song],setlists:[],japanImported:true}));
       localStorage.setItem('riff.library', JSON.stringify([{...song,title:'Band test',content:'[Intro]\n[Bb]Test'}]));
     });
+    // Simulate an older release alongside an unrelated site's cache.
+    await page.goto(base+'icons/icon.svg');
+    await page.evaluate(async()=>{
+      await caches.open('riffdeck-v3.0-band-recovery-12.2');
+      await caches.open('unrelated');
+    });
     await page.goto(base + '?library=personal');
     await page.waitForFunction(() => navigator.serviceWorker.controller);
+    assert.deepEqual((await page.evaluate(()=>caches.keys())).sort(),['riffdeck-v3.0-parser-stage-12.5','unrelated']);
+    slow = true;
+    await page.goto(base+'?library=personal&slow=1');
+    await page.waitForSelector('.song-row');
+    assert.equal(shellRequests,0,'warm start must not wait on the network');
+    slow = false;
     await page.context().setOffline(true);
     // This exact URL has never been cached. The app shell must handle navigation.
     await page.goto(base + '?library=personal&offline=1');

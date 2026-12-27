@@ -30,6 +30,20 @@ const assert=require('node:assert/strict');
       loadSong('a');
       await document.fonts.ready;
     });
+    await page.evaluate(()=>{
+      const pending=new Set();
+      state.metro.ctx={currentTime:0,destination:{},createOscillator(){
+        const osc={frequency:{},connect(){},start(){pending.add(osc)},stop(t){if(t===undefined)pending.delete(osc)}};
+        return osc;
+      },createGain(){return {connect(){},gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}}}}};
+      dom.btnMetro.click();
+      loadSong('b');
+      if(pending.size!==1)throw Error('old click scheduled after song switch');
+      dom.btnMetro.click();
+      if(pending.size)throw Error('click scheduled after stop');
+      state.metro.ctx=null;
+      loadSong('a');
+    });
     const click=q=>page.click(q);
     const press=k=>page.keyboard.press(k);
     const visibleLine=()=>page.evaluate(()=>{

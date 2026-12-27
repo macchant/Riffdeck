@@ -1,4 +1,4 @@
-import { isSectionTag, shouldUseFlats, transposeChord } from './chords.js';
+import { chartLine, isSectionTag, shouldUseFlats, transposeChord } from './chords.js';
 import { chartChord } from './guitar.js';
 
 // Normalize note spelling without folding M (major) into m (minor).
@@ -59,7 +59,13 @@ export function buildChordIndex(songs, { mode = 'original', transposeById = {} }
     let section = 'Start';
     let sectionLine = -1;
 
-    for (const [lineIndex, line] of content.split(/\r?\n/).entries()) {
+    for (const [lineIndex, raw] of content.split(/\r?\n/).entries()) {
+      const { line, section: label, end } = chartLine(raw);
+      if (label || end) {
+        section = label || 'Start';
+        sectionLine = label ? lineIndex : -1;
+      }
+      if (!line) continue;
       // tokenizeLine drops empty tokens and splits lyric words. Here every
       // closed pair of brackets occupies a position, even an ignored token.
       let tokenIndex = -1;
