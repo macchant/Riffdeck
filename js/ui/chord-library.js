@@ -121,6 +121,20 @@ function mount(root, initialSymbol) {
     get('hear').querySelector('span').textContent = 'Hear chord';
     get('notice').textContent = '';
   }
+  const trainer = get('trainer');
+  get('train').onclick = async () => {
+    stop();
+    const button = get('train');
+    button.disabled = true;
+    try {
+      const { openTrainer } = await import('./trainer.js');
+      if (!signal.aborted && !trainer.open) openTrainer(trainer, index, libraryName, mode);
+    } catch {
+      get('notice').textContent = 'Trainer unavailable. Reload when online.';
+    } finally {
+      button.disabled = false;
+    }
+  };
   function showDiagram() {
     const board = get('board');
     if (!details || !details.shapes.length) {
@@ -313,6 +327,7 @@ function mount(root, initialSymbol) {
   narrow.addEventListener('change',moveBrowser,{signal});
   get('browse').onclick = browse;
   root.addEventListener('keydown',e=>{
+    if (trainer.open) return;
     if (e.key==='/' && !e.ctrlKey && !e.metaKey && !e.altKey && e.target!==query && !sheet.open) {
       e.preventDefault();
       browse();
@@ -324,6 +339,7 @@ function mount(root, initialSymbol) {
   libraryEvents.addEventListener('library-rendered',()=>rebuild(),{signal});
   dialog.addEventListener('close',()=>{
     stop();
+    if (trainer.open) trainer.close();
     events.abort();
     observer.disconnect();
     host.remove();

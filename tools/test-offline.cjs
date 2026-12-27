@@ -37,17 +37,17 @@ const server = http.createServer((req, res) => {
     await page.addInitScript(() => {
       const song = {id:'demo',title:'Offline test',content:'[Verse]\n[C]Test',key:'C'};
       localStorage.setItem('riff.personal.v1', JSON.stringify({songs:[song],setlists:[],japanImported:true}));
-      localStorage.setItem('riff.library', JSON.stringify([{...song,title:'Band test',content:'[Intro]\n[Bb]Test'}]));
+      localStorage.setItem('riff.library', JSON.stringify([{...song,title:'Band test',content:'[Intro]\n[Bb]Test [Bb]line [G]sample'}]));
     });
     // Simulate an older release alongside an unrelated site's cache.
     await page.goto(base+'icons/icon.svg');
     await page.evaluate(async()=>{
-      await caches.open('riffdeck-v3.0-band-recovery-12.2');
+      await caches.open('riffdeck-v3.0-parser-stage-12.5');
       await caches.open('unrelated');
     });
     await page.goto(base + '?library=personal');
     await page.waitForFunction(() => navigator.serviceWorker.controller);
-    assert.deepEqual((await page.evaluate(()=>caches.keys())).sort(),['riffdeck-v3.0-parser-stage-12.5','unrelated']);
+    assert.deepEqual((await page.evaluate(()=>caches.keys())).sort(),['riffdeck-v3.0-trainer-13.0','unrelated']);
     slow = true;
     await page.goto(base+'?library=personal&slow=1');
     await page.waitForSelector('.song-row');
@@ -63,6 +63,10 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.innerText('#chord-library #scope'), 'Personal');
     assert.equal(await page.innerText('#chord-library #symbol'), 'C');
     assert.deepEqual(await page.locator('#chord-library .track strong').allTextContents(), ['Offline test']);
+    await page.click('#train');
+    await page.waitForSelector('#trainer[open]');
+    assert.match(await page.innerText('#trainer'),/two distinct/i);
+    await page.keyboard.press('Escape');
     await page.click('#chord-library #exit');
     await page.click('#stage-toggle');
     assert.equal(await page.getAttribute('#stage-lock','aria-pressed'), 'true');
@@ -74,6 +78,12 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.innerText('#chord-library #scope'), 'Band');
     assert.equal(await page.innerText('#chord-library #symbol'), 'Bb');
     assert.equal(await page.innerText('#chord-library .track strong'), 'Band test');
+    await page.click('#train');
+    await page.waitForSelector('#trainer .answers');
+    assert.equal(await page.locator('#trainer .answers button').count(),2);
+    await page.keyboard.press('1');
+    await page.waitForSelector('#trainer .correct');
+    await page.click('#trainer .icon');
     await page.click('#chord-library #exit');
     await page.click('#stage-toggle');
     assert.equal(await page.getAttribute('#stage-lock','aria-pressed'), 'true');

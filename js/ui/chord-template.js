@@ -15,6 +15,7 @@ export const markup = `<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria
   <div class="brand"><i></i>Riff<em>Deck</em></div>
   <span class="page">Chord library</span>
   <span class="source"><svg><use href="#book"/></svg><span id="scope"></span></span>
+  <button id="train" aria-haspopup="dialog">Train <svg><use href="#arr"/></svg></button>
   <button id="theme" class="icon" aria-label="Switch to light theme"><svg><use href="#sun"/></svg></button>
 </header>
 <div class="layout">
@@ -59,6 +60,7 @@ export const markup = `<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria
     </div>
   </main>
 </div>
+<dialog id="trainer" aria-label="Chord trainer"></dialog>
 <dialog id="picker" aria-label="Browse chords"></dialog>
 <dialog id="sheet" aria-labelledby="songTitle">
   <div class="sheetHeader"><div><h2 id="songTitle"></h2><p id="songArtist"></p></div><button id="dismiss" class="icon" aria-label="Close song"><svg><use href="#close"/></svg></button></div>

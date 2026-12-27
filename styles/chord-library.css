@@ -258,3 +258,82 @@ dialog{overscroll-behavior:contain}
  .sheetHeader h2{font-size:17px}
  #chart{min-height:65px}
 }
+
+/* Practice lives inside the library shadow root. */
+#train{font-size:14px;color:var(--button);gap:5px;padding:0 6px}
+#train svg{width:16px}
+#trainer{width:100vw;max-width:none;height:100dvh;max-height:none;background:var(--bg-0);border-radius:0;overflow:auto}
+#trainer header{padding-right:18px}
+#trainer strong{font-size:18px;letter-spacing:-.03em}
+#trainer .practice{max-width:680px;margin:0 auto;padding:clamp(12px,2.2vh,26px) 20px 32px;text-align:center}
+#trainer .modes{width:fit-content;margin:auto}
+#trainer .modes button{padding:0 16px;min-height:40px}
+#trainer .exercise{margin-top:clamp(14px,2.5vh,30px)}
+#trainer .eyebrow{font:500 13px/1.4 var(--font-mono);color:var(--button)}
+#trainer h2{font-size:clamp(25px,4vw,36px);letter-spacing:-.045em;font-weight:700;line-height:1.2;margin:7px 0 16px}
+.steps{display:flex;justify-content:center;gap:5px}
+.steps i{height:3px;width:26px;border-radius:3px;background:var(--line-2)}
+.steps .filled{background:var(--button)}
+.steps .miss{background:var(--key)}
+.training-board{margin:clamp(12px,2.3vh,28px) auto;max-width:560px}
+.answers,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.answers button,.change-controls input{background:var(--bg-1);border:1px solid var(--line-2);border-radius:9px;min-height:62px;font:600 21px var(--font-mono);position:relative}
+.answers small{position:absolute;left:14px;font:400 13px var(--font-mono);color:var(--fg-3)}
+.answers button:enabled:hover{border-color:var(--button)}
+.answers button.correct{color:var(--key);border-color:currentColor;opacity:1}
+.answers button.wrong{opacity:.8;text-decoration:line-through}
+#trainer .feedback{margin:20px 0 14px;font-size:15px;color:var(--fg-1);line-height:1.5}
+#trainer .primary,#trainer .secondary{font-size:15px;min-height:46px;border-radius:8px;padding:0 22px;margin:4px}
+#trainer .primary{background:var(--button);color:var(--on-accent)}
+:host([data-theme=dark]) #trainer .primary{color:#15111c}
+#trainer .secondary{color:var(--button)}
+#trainer .record{font-size:13px;color:var(--fg-3);margin-top:14px}
+#trainer select{background:var(--bg-1);color:var(--key);border-radius:6px;font:600 19px var(--font-mono);appearance:auto;padding:0 10px}
+#trainer .pair .training-board{margin:12px auto}
+#trainer output{display:block;font:600 46px var(--font-mono);color:var(--key)}
+.change-controls input{width:90px;text-align:center;min-height:46px;vertical-align:middle}
+@media(max-width:560px){
+  #train svg,.answers small{display:none}
+  #trainer header{gap:6px;padding-right:12px}
+  #trainer strong{font-size:16px}
+  #trainer .source{font-size:12px}
+  #trainer .practice{padding-inline:15px}
+  #trainer .pair{grid-template-columns:1fr;gap:10px}
+  #trainer .pair .training-board{margin:6px auto;max-width:300px}
+  #trainer .modes button{padding:0 10px}
+  #trainer .answers button{min-height:54px}
+  #trainer .exercise{margin-top:22px}
+}
+@media(max-width:380px){header:has(#train){gap:3px}header:has(#train) .brand{font-size:16px}#train{padding:0 2px}#trainer .source{max-width:98px;text-align:right}}
+@media(max-height:540px) and (min-width:600px){
+  #trainer .practice{max-width:none;padding:4px 16px}
+  #trainer .exercise{margin:8px auto;max-width:820px}
+  #trainer .exercise:has(.answers){display:grid;grid-template-columns:1.1fr 1fr;column-gap:20px;align-items:center}
+  #trainer .exercise:has(.answers)>:not(.training-board){grid-column:2;margin:3px 0}
+  #trainer .exercise>.training-board{grid-area:1/1/7/2;margin:0}
+  #trainer h2{font-size:22px}
+  #trainer .answers{gap:5px}
+  #trainer .answers button{min-height:42px;font-size:17px}
+  #trainer .answers small{display:none}
+}
+
+@media(max-height:850px){
+  #trainer .practice{padding-bottom:10px}
+  #trainer .feedback{margin:10px 0}
+  #trainer .record{margin-top:8px}
+}
+@media(max-width:560px){
+  #trainer .exercise:has(.pair) h2{display:none}
+  #trainer .pair{margin-top:8px}
+  #trainer .pair .training-board{max-width:270px;margin-block:4px}
+  #trainer .change-controls:has(output){display:flex;align-items:center;justify-content:center;gap:16px}
+}
+@media(max-height:540px) and (min-width:600px){
+  #trainer .record,#trainer .exercise:has(.pair) h2{display:none}
+  #trainer .pair .training-board{max-width:218px;margin:0 auto}
+  #trainer .exercise:has(.pair){display:grid;grid-template-columns:minmax(0,2fr) 1fr;align-items:center;gap:4px 14px}
+  #trainer .pair{grid-column:1;grid-row:1/4}
+  #trainer .exercise:has(.pair)>:not(.pair){grid-column:2}
+}
+
+#trainer h2[tabindex="-1"]:focus{outline:none}

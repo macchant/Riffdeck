@@ -1,6 +1,6 @@
 const tuning=[40,45,50,55,59,64];
 const NS='http://www.w3.org/2000/svg';
-export function fretboard(frets,chord,width){
+export function fretboard(frets,chord,width,hideNotes=false){
   const svg=document.createElementNS(NS,'svg');
   function draw(tag,attrs,content){
     const el=document.createElementNS(NS,tag);
@@ -37,8 +37,9 @@ export function fretboard(frets,chord,width){
     const pc=(tuning[i]+f)%12;
     const note=chord.notes[chord.tones.indexOf(pc)];
     const root=pc===chord.tones[0];
-    const color=root?'key':'purple';
+    const color=!hideNotes && root?'key':'purple';
     draw('circle',{cx:x,cy:y,r,fill:f?'var(--'+color+')':'var(--bg-0)',stroke:'var(--'+color+')','stroke-width':f?0:1.6});
+    if(hideNotes)return;
     const fontSize = Math.min(15, r*1.16, r*2.7/note.length);
     text(x,y,note,f?(root?'keytext':'on-accent'):color,fontSize);
   });
