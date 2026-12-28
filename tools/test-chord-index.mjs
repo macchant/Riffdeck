@@ -122,17 +122,19 @@ test('ignore non-chord annotations, HTML-like tags, and unclosed brackets', () =
 
 test('repeated symbols keep the spelling of each song and each offset', () => {
   const batch = [
-    {id:'sharp', key:'F#', content:'[D] [D]'},
+    {id:'sharp', key:'Ab', content:'[D] [D]'},
+    {id:'sameTarget', key:'F#', content:'[D]'},
     {id:'flat', key:'G', content:'[D]'},
     {id:'flat2', key:'G', content:'[D]'},
     {id:'plain', key:'G', content:'[D]'}
   ];
   const index = buildChordIndex(batch, {
-    mode:'played', transposeById:{sharp:1, flat:1, flat2:1}
+    mode:'played', transposeById:{sharp:1, sameTarget:1, flat:1, flat2:1}
   });
   const shifted=entry(index,'Eb');
   assert.deepEqual(shifted.aliases,['D#','Eb']);
   assert.equal(shifted.uses.get('sharp')[1].displayedSymbol,'D#');
+  assert.equal(shifted.uses.get('sameTarget')[0].displayedSymbol,'Eb');
   assert.equal(shifted.uses.get('flat2')[0].displayedSymbol,'Eb');
   assert.deepEqual([...entry(index,'D').uses.keys()],['plain']);
 });

@@ -44,7 +44,8 @@ function loadSong(id) {
 }
 
 // Refresh same-ID charts after remote edits or a conflict decision.
-libraryEvents.addEventListener('band-chart-change', () => {
+libraryEvents.addEventListener('band-chart-change', refreshChart);
+export function refreshChart() {
   const song = state.library.find(s => s.id === state.currentSongId);
   if (!song) return;
   dom.uiArtist.title = dom.uiArtist.textContent = song.artist || '';
@@ -53,7 +54,7 @@ libraryEvents.addEventListener('band-chart-change', () => {
   updateVideo(song);
   renderTabs();
   syncSettings();
-});
+}
 
 function clearStage() {
   stopMetronome();

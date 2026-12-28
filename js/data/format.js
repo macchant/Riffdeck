@@ -162,6 +162,17 @@ function normalizeSong(raw, fallbackTitle) {
   };
 }
 
+// Bulk import patches normalized values. Clearing fields requires an explicit edit.
+export function mergeImportedSong(previous, incoming) {
+  if (!previous) return incoming;
+  const result = { ...incoming };
+  for (const field of ['artist','key','duration','bpm','youtube_id','content','language','romanization','originalLyrics']) {
+    if (!String(incoming[field] || '').trim() && previous[field]) result[field] = previous[field];
+  }
+  if (!result.categories.length) result.categories = categoriesOf(previous.categories);
+  return result;
+}
+
 function lyricFields(raw) {
   const fields = {};
   if (['ja','ko'].includes(raw.language)) fields.language = raw.language;

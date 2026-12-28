@@ -11,7 +11,7 @@ import './music/nashville.js';
 import './player/metronome.js';
 import { updateBottomPadding } from './player/position.js';
 import './player/scroll.js';
-import './player/song.js';
+import { resumeGig } from './player/session.js';
 import './player/stage.js';
 import './player/video.js';
 import './ui/chart.js';
@@ -64,6 +64,7 @@ $('library-note').textContent = personal ? 'Only in this browser · No band sync
 if (personal) $('empty-hint').textContent = 'Songs are stored in this browser. Check your Google backup before adding songs.';
 else applyShareLinkOnLoad();
 fallbackLocal();
+resumeGig();
 if (personal) {
   import('../personal-sync.js').catch(()=>{
     $('library-note').textContent = 'Local only · Backup tools unavailable. Use Bulk import to export songs.';

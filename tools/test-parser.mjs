@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chartLine, chordParts, transposeChord } from '../js/music/chords.js';
+import { chartLine, chordParts, transposeChord, spellingFor, isSectionTag } from '../js/music/chords.js';
 import { numberKey, numberedChord } from '../js/music/nashville.js';
 import { normalizeSong, parseChordPro } from '../js/data/format.js';
 import { buildChordIndex } from '../js/music/chord-index.js';
@@ -34,4 +34,15 @@ test('metadata, comments, section offsets and unknown directives survive import'
   const hit=[...index.entries.values()][0].uses.get('demo')[0];
   assert.deepEqual([hit.section, hit.sectionLine, hit.lineIndex, hit.displayedSymbol],['Hook',0,2,'Eb/G']);
   assert.deepEqual(normalizeSong(song),song);
+});
+
+test('borrowed chords, slash bass and section aliases', () => {
+  for (const [key,steps,chord,expected] of [
+    ['C',7,'Eb','Bb'], ['C',7,'Ab','Eb'], ['E',-2,'C','Bb'],
+    ['G',3,'G/B','Bb/D'], ['',5,'F','Bb'], ['Db',12,'Gb','Gb']
+  ]) assert.equal(transposeChord(chord,steps,spellingFor({key},steps)),expected);
+  for (const label of ['Coda','Ending','Reff 2','Bait','\u30b5\u30d3','\ud6c4\ub834']) {
+    assert(isSectionTag(label));
+    assert.equal(transposeChord(label,7),label);
+  }
 });

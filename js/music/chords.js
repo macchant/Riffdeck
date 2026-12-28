@@ -6,7 +6,7 @@ const NOTE_MAP = {
   'B#':0,'CB':11,'E#':5,'FB':4,'C':0,'C#':1,'DB':1,'D':2,'D#':3,'EB':3,'E':4,
   'F':5,'F#':6,'GB':6,'G':7,'G#':8,'AB':8,'A':9,'A#':10,'BB':10,'B':11
 };
-const SECTION_KEYWORDS = ['intro','verse','chorus','pre-chorus','pre chorus','bridge','solo','outro','instrumental','interlude','refrain','tag','break','hook','riff'];
+const SECTION_KEYWORDS = ['intro','verse','chorus','pre-chorus','pre chorus','bridge','solo','outro','instrumental','interlude','refrain','tag','break','hook','riff','coda','ending','reff','bait','refrein','turnaround','vamp','\u30b5\u30d3','\ud6c4\ub834'];
 
 function shouldUseFlats(song, steps) {
   if (!song || !song.key) return false;
@@ -20,13 +20,32 @@ function shouldUseFlats(song, steps) {
   return flatRoots.includes(n);
 }
 
+const letters = 'CDEFGAB';
+// Keep the written interval from the tonic, including borrowed chords and bass notes.
+export function spellingFor(song, steps) {
+  const key = typeof song?.key === 'string' ? song.key.trim() : '';
+  const flats = shouldUseFlats({key}, steps);
+  const interval = ((steps % 12) + 12) % 12;
+  // Without a key, semitone steps and tritones have no clear letter distance.
+  if (!numberKey(key)) return { flats, shift:[0,null,1,2,2,3,null,4,5,5,6,null][interval] };
+  const tonic = key.replace('\u266d','b').replace('\u266f','#').match(/^[A-G][#b]?/i)[0];
+  const target = transposeNote(tonic, steps, flats);
+  return { flats, shift:(letters.indexOf(target[0]) - letters.indexOf(tonic[0].toUpperCase()) + 7) % 7 };
+}
+
 function transposeNote(note, steps, useFlats = false) {
   if (!note) return '';
   const idx = NOTE_MAP[note.toUpperCase()];
   if (idx === undefined) return note;
   let n = (idx + steps) % 12;
   if (n < 0) n += 12;
-  return (useFlats ? FLAT_NOTES : SHARP_NOTES)[n];
+  if (useFlats?.shift != null) {
+    const letter = letters[(letters.indexOf(note[0]) + useFlats.shift) % 7];
+    const delta = (n - NOTE_MAP[letter] + 12) % 12;
+    if (delta === 0 || delta === 1 || delta === 11) return letter + (delta === 1 ? '#' : delta ? 'b' : '');
+    // Avoid double accidentals in performance charts.
+  }
+  return ((useFlats?.flats ?? useFlats) ? FLAT_NOTES : SHARP_NOTES)[n];
 }
 // One grammar for the chart, Nashville, fretboard and chord index.
 // A numeric slash (6/9) belongs to the quality. Only a note is a bass.
@@ -38,8 +57,8 @@ export function chordParts(symbol) {
   return match;
 }
 
-function transposeChord(chord, steps, useFlats = false) {
-  if (!steps) return chord;
+function transposeChord(chord, steps, useFlats = spellingFor(null, steps)) {
+  if (!steps || steps % 12 === 0) return chord;
   const parts = chordParts(chord);
   if (!parts) return chord;
   const [, root, quality, bass] = parts;

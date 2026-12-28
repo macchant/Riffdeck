@@ -1,4 +1,4 @@
-import { chartLine, isSectionTag, shouldUseFlats, transposeChord } from './chords.js';
+import { chartLine, isSectionTag, spellingFor, transposeChord } from './chords.js';
 import { chartChord } from './guitar.js';
 
 // Normalize note spelling without folding M (major) into m (minor).
@@ -52,8 +52,8 @@ export function buildChordIndex(songs, { mode = 'original', transposeById = {} }
         typeof content !== 'string' || !content.trim()) continue;
     seen.add(songId);
     const offset = mode === 'played' ? offsetFor(songId, transposeById) : 0;
-    const flats = offset !== 0 && typeof key === 'string' && shouldUseFlats({ key: normalize(key) }, offset);
-    const context = offset + (flats ? 'b' : '#');
+    const spelling = spellingFor({ key: typeof key === 'string' ? normalize(key) : '' }, offset);
+    const context = offset + (spelling.flats ? 'b' : '#') + spelling.shift;
     if (!spellings.has(context)) spellings.set(context, new Map());
     const cache = spellings.get(context);
     let section = 'Start';
@@ -82,7 +82,7 @@ export function buildChordIndex(songs, { mode = 'original', transposeById = {} }
           }
           if (!/^[A-G]/.test(originalSymbol)) continue;
           const written = normalize(originalSymbol);
-          const displayedSymbol = transposeChord(written, offset, flats);
+          const displayedSymbol = transposeChord(written, offset, spelling);
           const entry = resolveEntry(displayedSymbol, entries);
           if (!entry && !unsupportedExtension.test(written)) continue;
           matchInfo = { entry, displayedSymbol };

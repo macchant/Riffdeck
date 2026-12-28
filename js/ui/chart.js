@@ -1,7 +1,7 @@
 import { $, dom } from '../core/dom.js';
 import { currentSong, savePrefs, state } from '../core/state.js';
 import { categoriesOf, escHtml } from '../core/utils.js';
-import { chartLine, chordParts, isSectionTag, shouldUseFlats, tokenizeLine, transposeChord } from '../music/chords.js';
+import { chartLine, chordParts, isSectionTag, shouldUseFlats, spellingFor, tokenizeLine, transposeChord } from '../music/chords.js';
 import { numberKey, numberedChord, scaleDegrees } from '../music/nashville.js';
 import { captureLine, restoreLine } from '../player/position.js';
 
@@ -38,10 +38,10 @@ $('notation').onchange=async e=>{
   const song=currentSong(); if(!song) return;
   const anchor = captureLine();
   state.prefs.notation=e.target.value;savePrefs();updateNotation(song);
-  await displayLyrics(song,shouldUseFlats(song,state.transpose));
+  await displayLyrics(song,spellingFor(song,state.transpose));
   if(song===currentSong()) restoreLine(anchor);
 };
-function renderChartLine(line, useFlats = false) {
+function renderChartLine(line, useFlats) {
   // Empty line
   if (!line.trim()) return '<div class="line empty"></div>';
 
@@ -240,7 +240,7 @@ $('lyrics-tools').addEventListener('click', async event => {
   const anchor=captureLine();
   state.prefs.lyricsMode = mode;
   savePrefs();
-  await displayLyrics(song, shouldUseFlats(song,state.transpose));
+  await displayLyrics(song, spellingFor(song,state.transpose));
   if (currentSong() === song && state.prefs.lyricsMode === mode) restoreLine(anchor);
 });
 
@@ -254,7 +254,7 @@ function renderTabs() {
   dom.uiTabs.hidden = false;
   updateNotation(song);
 
-  const useFlats = shouldUseFlats(song, state.transpose);
+  const useFlats = spellingFor(song, state.transpose);
   displayLyrics(song, useFlats);
 
   // Key display with offset hint

@@ -1,9 +1,10 @@
 import { requireEditor } from '../data/band.js';
 import { dom, hideModal, showModal, toast } from '../core/dom.js';
 import { favorites, libraryName, personal, state } from '../core/state.js';
-import { categoriesOf, uid } from '../core/utils.js';
-import { downloadJson, extractSongArray, findExistingSong, lyricFields, normalizeSong, parseChordPro, titleFromFilename } from '../data/format.js';
+import { uid } from '../core/utils.js';
+import { downloadJson, extractSongArray, mergeImportedSong, lyricFields, normalizeSong, parseChordPro, titleFromFilename } from '../data/format.js';
 import { persistLocal, saveSetlist } from '../data/library.js';
+import { refreshChart } from '../player/song.js';
 import { renderAll, saveFavorites } from './library.js';
 import { closeSidebar } from './navigation.js';
 
@@ -72,8 +73,18 @@ async function readImportFiles(fileList) {
         batch.errCount++;
         continue;
       }
-      const inLibrary = findExistingSong(song, state.library);
-      const existing = inLibrary || findExistingSong(song, accepted);
+      const candidates = [...state.library, ...accepted].filter(s =>
+        s.title?.toLowerCase() === song.title.toLowerCase() &&
+        (!song.artist || !s.artist || song.artist.toLowerCase() === s.artist.toLowerCase()));
+      const exact = candidates.filter(s => song.artist && s.artist?.toLowerCase() === song.artist.toLowerCase());
+      const matches = exact.length ? exact : candidates;
+      if (matches.length > 1) {
+        batch.items.push({ status:'err', title:song.title, note:'Multiple matches. Check artist or edit directly.' });
+        batch.errCount++;
+        continue;
+      }
+      const existing = matches[0];
+      const inLibrary = existing && state.library.includes(existing);
       if (existing) {
         song.id = existing.id;
         batch.items.push({
@@ -129,7 +140,7 @@ function renderImportPreview() {
     const tag = document.createElement('span');
     tag.className = 'tag ' + item.status;
     tag.textContent = item.status === 'new' ? 'new'
-      : item.status === 'dup' ? (overwrite ? 'will overwrite' : 'duplicate')
+      : item.status === 'dup' ? (overwrite ? 'will update' : 'duplicate')
       : 'skipped';
     row.append(tag);
     dom.importList.append(row);
@@ -201,13 +212,13 @@ async function commitImport() {
 
   const now = Date.now();
   // Two imported files can land on the same id (the same song in two files, or
-  // an overwrite of a library song). One row per id — the last one wins.
+  // an overwrite of a library song). One row per id — last nonempty field wins.
   const previous = new Map(state.library.map(song => [song.id, song]));
   const merged = new Map();
   picked.forEach((it) => {
-    const src = it.song;
-    const id = src.id || uid('s');
-    const categories = src.categories.length ? src.categories : categoriesOf(previous.get(id)?.categories);
+    const id = it.song.id || uid('s');
+    const src = mergeImportedSong(merged.get(id) || previous.get(id), it.song);
+    const categories = src.categories;
     merged.set(id, {
       id,
       title: src.title,
@@ -218,7 +229,7 @@ async function commitImport() {
       bpm: src.bpm,
       duration: src.duration,
       // A chart-only update must not erase a video added in the editor.
-      youtube_id: src.youtube_id || merged.get(id)?.youtube_id || previous.get(id)?.youtube_id || '',
+      youtube_id: src.youtube_id,
       content: src.content,
       updatedAt: now,
     });
@@ -255,6 +266,7 @@ async function commitImport() {
       return;
     }
   }
+  if (personal && merged.has(state.currentSongId)) refreshChart();
   // Never upload favorite flags into a shared song record.
   if (picked.some(it => it.song.favorite)) {
     picked.forEach(it => { if (it.song.favorite) favorites.add(it.song.id); });
